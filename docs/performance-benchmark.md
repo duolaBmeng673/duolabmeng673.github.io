@@ -15,7 +15,7 @@
 
 2. 在真机桌面 **Google Chrome** 打开 `http://localhost:4321/`（窗口宽 `1920`、缩放 DPR `2`）。
 3. 打开 **Chrome DevTools → More tools → Performance monitor**（或 macOS **活动监视器 → 能耗 / CPU / GPU 历史**），分别观察三个 30 秒窗口：
-   - **窗口 1（空闲 30s，位于页面顶部 `y = 0`）**：鼠标静止不动，观察 `GradientWaves`（上限 `30 fps`、`dpr <= 1.5`）与静止点阵画布在 Chrome GPU Helper 与渲染进程中的稳定占用；
+   - **窗口 1（空闲 30s，位于页面顶部 `y = 0`）**：鼠标静止不动，观察 `GradientWaves`（上限 `60 fps`、`dpr <= 0.45`、内部像素上限 `640×360`、`low-power`）与静止点阵画布在 Chrome GPU Helper 与渲染进程中的稳定占用；
    - **窗口 2（滚出波浪 30s，向下滚动约 `1200px`）**：`GradientWaves` 离开视口后通过 `IntersectionObserver` 立即停止 `requestAnimationFrame`；进入视口的 837 知识点弹幕仅由 GPU 合成器运行纯 CSS `transform`（主线程 JS 为 `0`）；
    - **窗口 3（切后台标签页 30s）**：新建并切换到空白标签页，使博客首页触发 `visibilitychange`（`document.hidden === true`），所有 `rAF` 与定时器彻底停摆，CPU / GPU 应回落至 ~`0%`。
 

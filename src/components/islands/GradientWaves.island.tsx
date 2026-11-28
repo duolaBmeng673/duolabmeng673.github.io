@@ -10,6 +10,9 @@ export interface WavePresetConfig {
   swell: number;
   turbulence: number;
   waveScale: number;
+  waveRatio?: number;
+  relief?: number;
+  sheen?: number;
   lightAngle: number;
   speed: number;
 }
@@ -29,10 +32,22 @@ const SWELL_GAIN = 2.8;
 const SWELL_WIDTH = 8;
 const INTRO_SECONDS = 2.6;
 const CAMERA_HEIGHT = 30;
-const QUALITY_STEPS = 84; // medium quality parity with prototype
-const MAX_WAVE_DPR = 1.5;
-const TARGET_FPS = 30;
-const MIN_FRAME_MS = 1000 / TARGET_FPS; // fixed 30 fps render cadence
+const QUALITY_STEPS = 84;
+const MAX_WAVE_DPR = 0.45;
+const MAX_WAVE_WIDTH = 640;
+const MAX_WAVE_HEIGHT = 360;
+const TARGET_FPS = 60;
+const MIN_FRAME_MS = 1000 / TARGET_FPS;
+const SPEED_SCALE = 0.8;
+const PULSE_SECONDS = 0.9;
+
+const pulseValue = (clock: number, pulseAt: number, reduced: boolean) => {
+  if (reduced || pulseAt < 0) return { env: 0, t: 0 };
+  const age = clock - pulseAt;
+  if (age < 0 || age >= PULSE_SECONDS) return { env: 0, t: 0 };
+  const t = age / PULSE_SECONDS;
+  return { env: Math.sin(Math.pow(t, 0.72) * Math.PI), t };
+};
 
 const VERTEX = `#version 300 es
 in vec2 aPosition;
@@ -71,6 +86,7 @@ uniform float uSteps;
 uniform float uStride;
 uniform vec3 uIntro;
 uniform vec3 uSwells[${MAX_SWELLS}];
+uniform int uSwellCount;
 uniform float uSwellWidth;
 out vec4 outColor;
 
@@ -80,6 +96,31 @@ float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
+}
+
+float surfaceHeight(vec2 xy) {
+  vec2 freq = vec2(uWaveScale / 7.0, (uWaveScale * uWaveRatio) / 3.0);
+  vec4 tc = vec4(uTime / 0.130, uTime / 0.810, uTime / 0.200, uTime / 0.710);
+  float a = xy.x + tc.x;
+  float swellPhase = (xy.y + a) / 20.0 + tc.y;
+  float mx = a + uSwell * sin(swellPhase);
+  float crossPhase = xy.x / 23.0 + tc.w;
+  float my = xy.y - tc.z + uTurbulence * cos(crossPhase);
+  float rise = 1.0;
+  if (uIntro.z > 0.0) rise = mix(1.0, smoothstep(uIntro.y * 0.45, uIntro.y * 1.6, xy.x), uIntro.z);
+  float amp = uAmplitude * rise;
+  float h = (sin(mx * freq.x) + sin(my * freq.y)) * amp + uHeight;
+  if (uSwellCount > 0) {
+    for (int k = 0; k < ${MAX_SWELLS}; k++) {
+      if (k >= uSwellCount) break;
+      vec3 sw = uSwells[k];
+      if (sw.z <= 0.0) continue;
+      float u = (xy.x - sw.x) / uSwellWidth;
+      float v = (xy.y - sw.y) / (uSwellWidth * 3.5);
+      h += sw.z * exp(-u * u - v * v);
+    }
+  }
+  return h;
 }
 
 vec3 surface(vec2 xy) {
@@ -100,24 +141,27 @@ vec3 surface(vec2 xy) {
   float h = (sin(mx * freq.x) + sin(my * freq.y)) * amp + uHeight;
   float dx = amp * (freq.x * cx * (1.0 + bend) + freq.y * cy * twist);
   float dy = amp * (freq.x * cx * bend + freq.y * cy);
-  for (int k = 0; k < ${MAX_SWELLS}; k++) {
-    vec3 sw = uSwells[k];
-    if (sw.z <= 0.0) continue;
-    float u = (xy.x - sw.x) / uSwellWidth;
-    float v = (xy.y - sw.y) / (uSwellWidth * 3.5);
-    float bump = sw.z * exp(-u * u - v * v);
-    h += bump;
-    dx += bump * (-2.0 * u / uSwellWidth);
-    dy += bump * (-2.0 * v / (uSwellWidth * 3.5));
+  if (uSwellCount > 0) {
+    for (int k = 0; k < ${MAX_SWELLS}; k++) {
+      if (k >= uSwellCount) break;
+      vec3 sw = uSwells[k];
+      if (sw.z <= 0.0) continue;
+      float u = (xy.x - sw.x) / uSwellWidth;
+      float v = (xy.y - sw.y) / (uSwellWidth * 3.5);
+      float bump = sw.z * exp(-u * u - v * v);
+      h += bump;
+      dx += bump * (-2.0 * u / uSwellWidth);
+      dy += bump * (-2.0 * v / (uSwellWidth * 3.5));
+    }
   }
   return vec3(h, dx, dy);
 }
 
 float march(vec3 origin, vec3 dir) {
   float dist = 0.0;
-  for (int i = 0; i < 128; i++) {
+  for (int i = 0; i < 96; i++) {
     if (float(i) >= uSteps) break;
-    float gap = origin.z + dist * dir.z - surface(origin.xy + dist * dir.xy).x;
+    float gap = origin.z + dist * dir.z - surfaceHeight(origin.xy + dist * dir.xy);
     if (abs(gap) < 0.002 * dist + 0.01) break;
     dist += uStride * gap;
     if (!(abs(dist) < FAR)) return FAR;
@@ -328,22 +372,22 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
     speed: activePreset?.speed ?? 0.48,
     amplitude: Math.max(0, activePreset?.amplitude ?? 2.4),
     waveScale: Math.max(0.01, activePreset?.waveScale ?? 0.58),
-    waveRatio: 0.9,
+    waveRatio: activePreset?.waveRatio ?? 0.9,
     swell: activePreset?.swell ?? 32,
     turbulence: activePreset?.turbulence ?? 20,
     tilt: (clamp(52, 10, 85) * Math.PI) / 180,
     zoom: 1.14,
     height: 6.8,
     fogDepth: 26,
-    relief: 1,
+    relief: activePreset?.relief ?? 1,
     lightAngle: ((activePreset?.lightAngle ?? 145) * Math.PI) / 180,
-    sheen: 0.42,
+    sheen: activePreset?.sheen ?? 0.42,
     brightness: isDark ? 0.96 : 1.06,
     opacity: isDark ? 0.94 : 0.88,
-    grain: 0.2,
+    grain: 0.08,
     steps: QUALITY_STEPS,
     intro: true,
-    mouseInteraction: true,
+    mouseInteraction: false,
     parallaxStrength: 0.5,
     mouseStrength: 0.6,
     swellOnClick: true,
@@ -372,7 +416,7 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
       depth: false,
       stencil: false,
       premultipliedAlpha: true,
-      powerPreference: 'high-performance',
+      powerPreference: 'low-power',
     });
     if (!gl) {
       canvas.remove();
@@ -406,7 +450,7 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
       'uSwell', 'uTurbulence', 'uHeight', 'uTilt', 'uZoom', 'uLook', 'uFogDepth',
       'uBrightness', 'uOpacity', 'uGrain', 'uHorizon', 'uWave', 'uCrest',
       'uBackground', 'uOpaque', 'uLight', 'uSun', 'uRelief', 'uSheen',
-      'uSteps', 'uStride', 'uIntro', 'uSwells', 'uSwellWidth',
+      'uSteps', 'uStride', 'uIntro', 'uSwells', 'uSwellCount', 'uSwellWidth',
     ] as const;
     const u: Record<string, WebGLUniformLocation | null> = {};
     for (const name of uniformNames) u[name] = gl.getUniformLocation(program, name);
@@ -435,6 +479,8 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
       raf: 0,
       visible: true,
       introAt: -1,
+      presetPulseAt: -10,
+      pulseDir: 1,
       pointer: [0.5, 0.5] as [number, number],
       inside: false,
       look: [0, 0] as [number, number],
@@ -449,19 +495,24 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
         crest: [...init.crest] as RGB,
         amplitude: init.amplitude,
         waveScale: init.waveScale,
+        waveRatio: init.waveRatio,
         swell: init.swell,
         turbulence: init.turbulence,
+        relief: init.relief,
         lightAngle: init.lightAngle,
+        sheen: init.sheen,
         speed: init.speed,
         morphing: false,
       },
     };
 
     const fit = () => {
+      if (state.cssWidth <= 0 || state.cssHeight <= 0) return;
       const s = settingsRef.current;
       const ratio = Math.min(window.devicePixelRatio || 1, s.dpr);
-      const width = Math.max(1, Math.round(state.cssWidth * ratio));
-      const height = Math.max(1, Math.round(state.cssHeight * ratio));
+      const scale = Math.min(ratio, MAX_WAVE_WIDTH / state.cssWidth, MAX_WAVE_HEIGHT / state.cssHeight);
+      const width = Math.max(1, Math.round(state.cssWidth * scale));
+      const height = Math.max(1, Math.round(state.cssHeight * scale));
       if (width === state.width && height === state.height) return;
       state.quiet = 0;
       state.width = width;
@@ -478,13 +529,15 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
     const render = (reduced: boolean) => {
       const s = settingsRef.current;
       const cur = state.cur;
+      const pulse = pulseValue(state.clock, state.presetPulseAt, reduced);
+      const activeAmp = cur.amplitude + pulse.env * 0.14;
       gl.viewport(0, 0, state.width, state.height);
       gl.uniform2f(u.uResolution, state.width, state.height);
       gl.uniform1f(u.uTime, state.time);
       gl.uniform1f(u.uClock, state.clock);
-      gl.uniform1f(u.uAmplitude, cur.amplitude);
+      gl.uniform1f(u.uAmplitude, activeAmp);
       gl.uniform1f(u.uWaveScale, cur.waveScale);
-      gl.uniform1f(u.uWaveRatio, s.waveRatio);
+      gl.uniform1f(u.uWaveRatio, cur.waveRatio);
       gl.uniform1f(u.uSwell, cur.swell);
       gl.uniform1f(u.uTurbulence, cur.turbulence);
       gl.uniform1f(u.uHeight, s.height);
@@ -510,29 +563,33 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
         Math.cos(altitude) * Math.sin(angle),
         Math.sin(altitude),
       );
-      gl.uniform1f(u.uRelief, s.relief);
-      gl.uniform1f(u.uSheen, s.sheen);
+      gl.uniform1f(u.uRelief, cur.relief);
+      gl.uniform1f(u.uSheen, cur.sheen + pulse.env * 0.08);
       gl.uniform1f(u.uSteps, s.steps);
       const slope =
-        cur.amplitude *
+        activeAmp *
         ((cur.waveScale / 7) * (1 + Math.abs(cur.swell) / 20) +
-          ((cur.waveScale * s.waveRatio) / 3) * (1 + Math.abs(cur.turbulence) / 23));
+          ((cur.waveScale * cur.waveRatio) / 3) * (1 + Math.abs(cur.turbulence) / 23));
       const progress = introProgress(s, reduced);
       const shown = Math.min(1, progress / 0.22);
       const crest = 160 * Math.pow(3 / 160, easeInOut(Math.max(0, (progress - 0.1) / 0.9)));
       const settle = clamp((progress - 0.75) / 0.25, 0, 1);
       gl.uniform3f(u.uIntro, shown * shown * (3 - 2 * shown), crest, 1 - settle * settle * (3 - 2 * settle));
-      swellData.fill(0);
+      const swellCount = state.swells.length;
       let swellPeak = 0;
-      state.swells.forEach((swell, index) => {
-        const age = state.clock - swell.at;
-        const life = age / SWELL_SECONDS;
-        const envelope = (1 - Math.exp(-age / 0.25)) * Math.pow(1 - life, 1.6);
-        const lift = cur.amplitude * SWELL_GAIN * (swell.scale ?? 1) * envelope;
-        swellData.set([swell.x - age * 12, swell.y, lift], index * 3);
-        swellPeak = Math.max(swellPeak, lift);
-      });
-      gl.uniform3fv(u.uSwells, swellData);
+      if (swellCount > 0) {
+        swellData.fill(0);
+        state.swells.forEach((swell, index) => {
+          const age = state.clock - swell.at;
+          const life = age / SWELL_SECONDS;
+          const envelope = (1 - Math.exp(-age / 0.25)) * Math.pow(1 - life, 1.6);
+          const lift = cur.amplitude * SWELL_GAIN * (swell.scale ?? 1) * envelope;
+          swellData.set([swell.x - age * 12, swell.y, lift], index * 3);
+          swellPeak = Math.max(swellPeak, lift);
+        });
+        gl.uniform3fv(u.uSwells, swellData);
+      }
+      gl.uniform1i(u.uSwellCount, swellCount);
       gl.uniform1f(u.uSwellWidth, SWELL_WIDTH);
       gl.uniform1f(u.uStride, 0.9 / Math.max(1, (slope + (swellPeak * 0.86) / SWELL_WIDTH) / 1.5));
       gl.clearColor(0, 0, 0, 0);
@@ -545,7 +602,7 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
       if (!state.visible || document.hidden) return;
       const s = settingsRef.current;
       const elapsed = now - state.lastFrameAt;
-      if (state.lastFrameAt > 0 && elapsed < MIN_FRAME_MS - 0.5) {
+      if (state.lastFrameAt > 0 && elapsed < MIN_FRAME_MS - 1.5) {
         state.raf = requestAnimationFrame(tick);
         return;
       }
@@ -556,19 +613,20 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
       const reduced = prefersReduced();
       state.clock += dt;
       if (state.introAt < 0) state.introAt = state.clock;
-      if (!reduced) state.time += dt * state.cur.speed;
+      if (!reduced) {
+        state.time += dt * state.cur.speed * SPEED_SCALE;
+      }
 
       const nextPresetKey = `${s.horizon.join(',')}|${s.wave.join(',')}|${s.crest.join(',')}`;
       if (nextPresetKey !== state.presetKey) {
         state.presetKey = nextPresetKey;
         if (!reduced) {
-          state.swells.push({ x: 4, y: 2, at: state.clock, scale: 0.36 });
-          if (state.swells.length > MAX_SWELLS) state.swells.shift();
+          state.presetPulseAt = state.clock;
         }
       }
 
-      const colorMorphK = reduced ? 1 : 1 - Math.exp(-dt / 0.14);
-      const motionMorphK = reduced ? 1 : 1 - Math.exp(-dt / 0.55);
+      const colorMorphK = reduced ? 1 : 1 - Math.exp(-dt / 0.34);
+      const motionMorphK = reduced ? 1 : 1 - Math.exp(-dt / 0.48);
       const cur = state.cur;
       let colorDiff = 0;
       for (let i = 0; i < 3; i++) {
@@ -581,15 +639,23 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
           Math.abs(cur.crest[i] - s.crest[i]);
       }
       cur.amplitude = lerp(cur.amplitude, s.amplitude, motionMorphK);
+      cur.waveScale = lerp(cur.waveScale, s.waveScale, motionMorphK);
+      cur.waveRatio = lerp(cur.waveRatio, s.waveRatio, motionMorphK);
       cur.swell = lerp(cur.swell, s.swell, motionMorphK);
       cur.turbulence = lerp(cur.turbulence, s.turbulence, motionMorphK);
+      cur.relief = lerp(cur.relief, s.relief, motionMorphK);
       cur.lightAngle = lerp(cur.lightAngle, s.lightAngle, motionMorphK);
+      cur.sheen = lerp(cur.sheen, s.sheen, motionMorphK);
       cur.speed = lerp(cur.speed, s.speed, motionMorphK);
       const propDiff =
         colorDiff +
         Math.abs(cur.amplitude - s.amplitude) +
+        Math.abs(cur.waveScale - s.waveScale) +
+        Math.abs(cur.waveRatio - s.waveRatio) +
         Math.abs(cur.swell - s.swell) * 0.05 +
-        Math.abs(cur.lightAngle - s.lightAngle);
+        Math.abs(cur.relief - s.relief) +
+        Math.abs(cur.lightAngle - s.lightAngle) +
+        Math.abs(cur.sheen - s.sheen);
       cur.morphing = propDiff > 0.002;
 
       const steering = s.mouseInteraction && state.inside && !reduced;

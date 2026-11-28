@@ -60,7 +60,7 @@
 5. **无障碍与功耗节制（含波浪与合成层约束）**：
    - 必须响应 `prefers-reduced-motion: reduce`（停止连续动画并回落到静态首帧）；
    - 必须响应页面可见性变化（`document.visibilityState === 'hidden'` / `visibilitychange` 事件）以及组件不可见状态（`IntersectionObserver`），在隐藏或滚出视口时立即停止 `requestAnimationFrame` 循环；
-   - `GradientWaves` 须限制内部画布 `dpr <= 1.5` 与渲染帧率上限 `30 fps`；
+   - `GradientWaves` 须限制内部画布 `dpr <= 0.45`、像素上限 `640×360`、渲染帧率上限 `60 fps` 并启用 `powerPreference: 'low-power'`；
    - 收敛 `backdrop-filter`：只保留在悬浮于波浪或正文之上的半透明层（顶栏胶囊、舞台 4 窗口、热力图悬停浮层），普通静止卡片不再使用 `backdrop-filter`。
 6. **无 JS 与水合前占位（零布局跳动）**：
    - 每个 React 岛在未水合或用户禁用 JS 时，必须有由 Astro 服务端同步渲染出的静态占位内容（如 `TechText` 保留 `<h1>` 原文占位与等宽盒、`GradientWaves` 的固定高度静态渐变背景、`ActivityHeatmap` 的活动汇总与近期真实活动列表）。
