@@ -106,7 +106,7 @@ test('homepage positively mounts expected React islands without client:load', ()
 test('duolabmeng673 localStorage key strings appear only in src/lib/storage-keys.ts', () => {
   const canonical = join(ROOT, 'src', 'lib', 'storage-keys.ts');
   const srcFiles = walk(join(ROOT, 'src')).filter((file) => /\.(ts|tsx|js|jsx|mjs|astro)$/.test(file));
-  const keyLiteralRe = /['"`]duolabmeng673:(?:theme|typography|preset)(?::[^'"`]*)?['"`]/g;
+  const keyLiteralRe = /['"`]duolabmeng673:(?:theme|typography|preset|stage-layout)(?::[^'"`]*)?['"`]/g;
   const directStorageLiteralRe = /localStorage\.(?:get|set|remove)Item\s*\(\s*['"`]/g;
 
   const canonicalContent = readFileSync(canonical, 'utf8');

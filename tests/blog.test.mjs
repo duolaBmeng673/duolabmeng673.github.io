@@ -46,15 +46,22 @@ test('a fresh plugin pass does not demote already normalized headings again', as
   const html = await render('## Introduction\n\n### Details');
   assert.match(html, /<h2[^>]*>Introduction/); assert.match(html, /<h3[^>]*>Details/);
 });
-const record = (title, body, tags=[],date='2026-10-28') => ({ title, body, tags, date, shortTitle:null, subtitle:null,description:'',category:'Research',subcategory:'Paper Notes',series:'NLP',href:`/${title}/`,searchText:[title,...tags].join(' ') });
+const record = (title, body, tags=[],date='2026-10-28', knowledgeTags=[]) => ({ title, body, tags, knowledgeTags, date, shortTitle:null, subtitle:null,description:'',category:'Research',subcategory:'Paper Notes',series:'NLP',href:`/${title}/`,searchText:[title,...tags,...knowledgeTags.map(t=>t.name)].join(' ') });
 test('Chinese, full body, mixed technical terms and ranking work without tokenization services', () => {
   const records=[record('正文命中','BERT 与跨站请求伪造和 CSRF Token。'),record('BERT','语言模型',[],'2024-07-13'),record('标签命中','',['BERT'])];
-  assert.deepEqual(rankSearch(records,'BERT').map(r=>r.title),['BERT','标签命中','正文命中']);
+  assert.deepEqual(rankSearch(records,'BERT').map(r=>r.title),['标签命中','BERT','正文命中']);
   assert.equal(rankSearch(records,'跨站请求伪造')[0].title,'正文命中');
   assert.equal(rankSearch(records,'csrf Token')[0].title,'正文命中');
   assert.equal(rankSearch(records,'BERT 跨站')[0].title,'正文命中');
   assert.equal(rankSearch(records,'不存在xyz').length,0);
   assert.ok(searchSnippet(records[0],'CSRF').includes('CSRF'));
+
+  const tagPriorityRecords = [
+    record('CDMA', 'CDMA 扩频通信', ['CDMA'], '2026-11-01', [{ name: 'CDMA', category: 'concept' }]),
+    record('网络数据包的捕获', 'DMA 直接内存存取', ['网卡'], '2026-10-29', [{ name: 'DMA', category: 'concept' }]),
+    record('DMA 扩展', '前端标签命中', ['DMA'], '2026-11-15', []),
+  ];
+  assert.deepEqual(rankSearch(tagPriorityRecords, 'DMA').map((r) => r.title), ['网络数据包的捕获', 'DMA 扩展', 'CDMA']);
 });
 test('search tie breaking is deterministic and uses date only after score', () => {
   const records=[record('b','ssl',[],'2024-01-01'),record('a','ssl',[],'2024-01-01'),record('c','ssl')];

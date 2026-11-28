@@ -84,6 +84,7 @@ const navItems = [
         svgScrimKey: STORAGE_KEYS.svgScrim,
         tocFoldKey: STORAGE_KEYS.tocFold,
         presetKey: STORAGE_KEYS.preset,
+        stageLayoutKey: STORAGE_KEYS.stageLayout,
       }}
     >
       (() => {
@@ -100,6 +101,34 @@ const navItems = [
           if (localStorage.getItem(tocFoldKey) === 'collapsed') root.setAttribute('data-toc-collapsed', '');
           const savedPreset = localStorage.getItem(presetKey);
           if (savedPreset && /^[a-z0-9-]+$/i.test(savedPreset)) root.dataset.preset = savedPreset;
+          if (typeof matchMedia !== 'function' || matchMedia('(min-width: 900px)').matches) {
+            const rawLayout = localStorage.getItem(stageLayoutKey);
+            if (rawLayout) {
+              const stageSaved = JSON.parse(rawLayout);
+              if (stageSaved && typeof stageSaved === 'object') {
+                const validIds = ['w1', 'w2', 'w3', 'w4'];
+                const pos = stageSaved.positions && typeof stageSaved.positions === 'object' ? stageSaved.positions : {};
+                let hasMoved = false;
+                for (let i = 0; i < validIds.length; i++) {
+                  const id = validIds[i];
+                  const p = pos[id];
+                  if (p && typeof p.left === 'number' && typeof p.top === 'number' && Number.isFinite(p.left) && Number.isFinite(p.top)) {
+                    root.style.setProperty('--stage-' + id + '-left', Math.max(0, Math.min(95, p.left)).toFixed(3) + '%');
+                    root.style.setProperty('--stage-' + id + '-top', Math.max(0, Math.min(95, p.top)).toFixed(3) + '%');
+                    hasMoved = true;
+                  }
+                }
+                const order = Array.isArray(stageSaved.order) ? stageSaved.order.filter((id) => validIds.includes(id)) : [];
+                if (order.length) {
+                  for (let i = 0; i < order.length; i++) {
+                    root.style.setProperty('--stage-' + order[i] + '-z', String(11 + i));
+                  }
+                  root.setAttribute('data-stage-active', order[order.length - 1]);
+                }
+                if (hasMoved) root.setAttribute('data-stage-moved', 'true');
+              }
+            }
+          }
         } catch {}
         root.dataset.themeMode = mode;
         root.dataset.theme = mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;

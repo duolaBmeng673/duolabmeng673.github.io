@@ -5,5 +5,6 @@ export const STORAGE_KEYS = {
   svgScrim: 'duolabmeng673:typography:scrim:v1',
   tocFold: 'duolabmeng673:toc-fold:v1',
   preset: 'duolabmeng673:preset:v1',
+  stageLayout: 'duolabmeng673:stage-layout:v1',
   motion: 'duolabmeng673:motion:v1',
 } as const;

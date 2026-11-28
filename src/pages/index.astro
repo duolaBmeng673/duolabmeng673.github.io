@@ -45,6 +45,9 @@ const wavePresets = data.presets.map((p) => ({
   swell: p.swell,
   turbulence: p.turbulence,
   waveScale: p.waveScale,
+  waveRatio: p.waveRatio,
+  relief: p.relief,
+  sheen: p.sheen,
   lightAngle: p.lightAngle,
   speed: p.speed,
 }));
@@ -64,7 +67,7 @@ const activityPayloadJson = JSON.stringify({
     <div class="hgrid">
       <div>
         <h1 id="hero-title" lang="en">
-          <span class="hero-line">Welcome to <span class="hero-tech-wrap"><span class="hero-tech-fallback">duolaBmeng673</span><span class="hero-tech-canvas-slot" aria-hidden="true"><TechTextIsland client:media="(min-width: 900px)" text="duolaBmeng673" /></span></span>’s</span>
+          <span class="hero-line">Welcome to <span class="hero-tech-wrap"><span class="hero-tech-fallback">duolaBmeng</span><span class="hero-tech-canvas-slot" aria-hidden="true"><TechTextIsland client:media="(min-width: 900px)" text="duolaBmeng" /></span></span>’s</span>
           <span class="hero-line">notes and blog</span>
         </h1>
         <div class="cta">
@@ -88,7 +91,7 @@ const activityPayloadJson = JSON.stringify({
         ))}
       </nav>
 
-      <div class="win w1">
+      <div class="win w1" data-win-id="w1">
         <div class="wt">
           <span class="wt-dots">
             <i />
@@ -115,7 +118,7 @@ const activityPayloadJson = JSON.stringify({
         </div>
       </div>
 
-      <div class="win w3">
+      <div class="win w3" data-win-id="w3">
         <div class="wt">
           <span>Presets</span>
         </div>
@@ -140,7 +143,7 @@ const activityPayloadJson = JSON.stringify({
         </div>
       </div>
 
-      <div class="win w2">
+      <div class="win w2" data-win-id="w2">
         <div class="wt">
           <span>Terminal</span>
           <button class="cp" id="cp" type="button" data-copy-rss aria-label="复制 RSS 订阅地址">⧉ 复制 RSS</button>
@@ -168,7 +171,7 @@ const activityPayloadJson = JSON.stringify({
         </div>
       </div>
 
-      <div class="win w4" data-activity-payload={activityPayloadJson}>
+      <div class="win w4" data-win-id="w4" data-activity-payload={activityPayloadJson}>
         <ActivityHeatmapIsland
           client:media="(min-width: 900px)"
           buildDate={data.heatmap.buildDate}
@@ -182,6 +185,10 @@ const activityPayloadJson = JSON.stringify({
           initialWindowLabel={data.heatmap.windowLabel}
         />
       </div>
+
+      <button type="button" class="stage-reset-btn" data-stage-reset aria-label="重置窗口布局" aria-hidden="true" tabindex="-1">
+        ↺ 重置布局
+      </button>
     </div>
   </section>
   </div>

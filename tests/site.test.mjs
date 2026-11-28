@@ -151,7 +151,10 @@ test('home keeps identity and four linked directions without the five removed de
   for (const removed of ['实时切换波浪色相与索引', '点击右侧切换频道', '点击终端内标题可直接阅读', '查看全部学习笔记', 'data-stage-more', 'explore-sec', 'CardSwap', 'home-tool-entry', '837 知识点快查', '三条主线', '今日随机复习', 'id="tracks"', 'data-daily-review', 'daily-review-pool']) {
     assert.ok(!html.includes(removed), `homepage must not contain removed marker: ${removed}`);
   }
-  assert.ok(html.includes('Welcome to') && html.includes('duolaBmeng673') && html.includes('notes and blog'));
+  const heroTitle = html.match(/<h1 id="hero-title"[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '';
+  assert.ok(heroTitle.includes('Welcome to') && heroTitle.includes('duolaBmeng') && heroTitle.includes('notes and blog'));
+  assert.ok(!heroTitle.includes('duolaBmeng673'), 'hero title must display duolaBmeng’s without 673');
+  assert.match(html, /data-stage-reset/);
 
   const aboutWindow = html.match(/<div class="win w1"[\s\S]*?<div class="win w3"/)?.[0] ?? '';
   assert.ok(!aboutWindow.includes('<span class="prop">name</span>'), 'about.ts must not expose name field');
@@ -172,6 +175,203 @@ test('home keeps identity and four linked directions without the five removed de
   for (const preset of ['research', 'cs', '837']) {
     assert.match(homeCss, new RegExp(`:root\\[data-preset="${preset}"\\] \\.stage \\.w1\\s*\\{[^}]*--code-kw:[^}]*--code-str:[^}]*--code-num:`));
   }
+  assert.match(homeCss, /\.stage \.wt\s*\{[^}]*cursor:\s*grab;/);
+  assert.match(homeCss, /\.stage \.win\[data-dragging="true"\]/);
+  assert.match(homeCss, /\.stage-reset-btn\s*\{/);
+  assert.match(homeCss, /left:\s*var\(--stage-w1-left,\s*3\.35%\)/);
+  assert.ok(html.includes('duolabmeng673:stage-layout:v1'), 'inline head script must receive stageLayout storage key');
+});
+
+test('home stage window positions and stacking order persist in localStorage until manually reset', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const ts = (await import('typescript')).default;
+  const { STORAGE_KEYS } = await import('../src/lib/storage-keys.ts');
+
+  const homeHtml = read('dist/index.html');
+  const headHtml = homeHtml.split('</head>')[0];
+  const inlineHeadScript = [...headHtml.matchAll(/<script\b[^>]*>([^]*?)<\/script>/g)]
+    .find(([, code]) => code.includes('stage-layout'))?.[1];
+  assert.ok(inlineHeadScript, 'head pre-paint script must handle stage-layout restoration before body parses');
+
+  const storageKeysSrc = ts.transpileModule(read('src/lib/storage-keys.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const storageExports = {};
+  runInNewContext(storageKeysSrc, { exports: storageExports });
+
+  const homeScript = ts.transpileModule(read('src/scripts/home.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+  const createStageHarness = (initialStore = {}) => {
+    const store = new Map(Object.entries(initialStore));
+    const winHandlers = new Map();
+    const rootCssVars = new Map();
+    const rootAttrs = new Map();
+
+    const makeWin = (id, initBox) => {
+      const attrs = new Map([['data-win-id', id]]);
+      const handlers = new Map();
+      const titlebar = {
+        closest: (sel) => (sel === '.wt' ? titlebar : null),
+      };
+      const win = {
+        dataset: { winId: id },
+        style: { left: '', top: '', zIndex: '' },
+        titlebar,
+        setAttribute: (k, v) => attrs.set(k, String(v)),
+        getAttribute: (k) => attrs.get(k) ?? null,
+        getBoundingClientRect: () => {
+          const cssLeft = rootCssVars.get(`--stage-${id}-left`);
+          const cssTop = rootCssVars.get(`--stage-${id}-top`);
+          return {
+            left: cssLeft ? (Number.parseFloat(cssLeft) / 100) * 1000 : initBox.left,
+            top: cssTop ? (Number.parseFloat(cssTop) / 100) * 500 : initBox.top,
+            width: initBox.width,
+            height: initBox.height,
+          };
+        },
+        addEventListener: (ev, cb) => {
+          if (!handlers.has(ev)) handlers.set(ev, []);
+          handlers.get(ev).push(cb);
+        },
+        dispatch: (ev, payload) => {
+          for (const cb of handlers.get(ev) ?? []) cb(payload);
+        },
+        setPointerCapture: () => {},
+        hasPointerCapture: () => false,
+        releasePointerCapture: () => {},
+      };
+      return win;
+    };
+
+    const wins = [
+      makeWin('w1', { left: 34, top: 27, width: 540, height: 260 }),
+      makeWin('w3', { left: 31, top: 302, width: 384, height: 149 }),
+      makeWin('w2', { left: 583, top: 38, width: 398, height: 201 }),
+      makeWin('w4', { left: 431, top: 270, width: 553, height: 188 }),
+    ];
+    const resetHandlers = [];
+    const resetAttrs = new Map([['aria-hidden', 'true']]);
+    const resetBtn = {
+      tabIndex: -1,
+      setAttribute: (k, v) => resetAttrs.set(k, String(v)),
+      getAttribute: (k) => resetAttrs.get(k) ?? null,
+      addEventListener: (ev, cb) => { if (ev === 'click') resetHandlers.push(cb); },
+      click: () => { for (const cb of resetHandlers) cb(); },
+    };
+    const stageAttrs = new Map();
+    const stage = {
+      dataset: {},
+      setAttribute: (k, v) => stageAttrs.set(k, String(v)),
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 500 }),
+      querySelectorAll: (sel) => {
+        if (sel.includes('.win')) return wins;
+        return [];
+      },
+      querySelector: (sel) => (sel === '[data-stage-reset]' ? resetBtn : null),
+    };
+
+    const document = {
+      documentElement: {
+        dataset: {},
+        style: {
+          setProperty: (k, v) => rootCssVars.set(k, String(v)),
+          getPropertyValue: (k) => rootCssVars.get(k) ?? '',
+          removeProperty: (k) => rootCssVars.delete(k),
+        },
+        setAttribute: (k, v) => rootAttrs.set(k, String(v)),
+        getAttribute: (k) => rootAttrs.get(k) ?? null,
+        removeAttribute: (k) => rootAttrs.delete(k),
+      },
+      querySelector: (sel) => (sel === '[data-hero-stage]' ? stage : null),
+    };
+    const localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    };
+    const windowObj = {
+      location: { origin: 'https://duolabmeng673.github.io' },
+      matchMedia: (q) => ({ matches: q.includes('min-width: 900px') }),
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+      dispatchEvent: () => {},
+      addEventListener: (ev, cb) => {
+        if (!winHandlers.has(ev)) winHandlers.set(ev, []);
+        winHandlers.get(ev).push(cb);
+      },
+      removeEventListener: (ev, cb) => {
+        const list = winHandlers.get(ev) ?? [];
+        const idx = list.indexOf(cb);
+        if (idx >= 0) list.splice(idx, 1);
+      },
+    };
+
+    const runHead = () => runInNewContext(inlineHeadScript, {
+      document,
+      localStorage,
+      matchMedia: windowObj.matchMedia,
+    });
+    const runModule = () => runInNewContext(homeScript, {
+      document,
+      window: windowObj,
+      localStorage,
+      navigator: {},
+      CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+      exports: {},
+      require: (id) => (id.includes('storage-keys') ? storageExports : {}),
+    });
+
+    return { store, wins, stage, resetBtn, rootCssVars, rootAttrs, runHead, runModule, winHandlers };
+  };
+
+  // 1. Drag w1 inside bounds and bring w3 to top
+  const s1 = createStageHarness();
+  s1.runModule();
+  const w1 = s1.wins[0];
+  w1.dispatch('pointerdown', { button: 0, pointerType: 'mouse', pointerId: 1, clientX: 100, clientY: 50, target: w1.titlebar });
+  for (const cb of [...(s1.winHandlers.get('pointermove') ?? [])]) {
+    cb({ pointerId: 1, clientX: 220, clientY: 130 });
+  }
+  for (const cb of [...(s1.winHandlers.get('pointerup') ?? [])]) {
+    cb({ pointerId: 1 });
+  }
+  assert.equal(s1.rootCssVars.get('--stage-w1-left'), '15.400%');
+  assert.equal(s1.rootCssVars.get('--stage-w1-top'), '21.400%');
+  assert.equal(s1.rootAttrs.get('data-stage-moved'), 'true');
+  assert.equal(s1.resetBtn.getAttribute('aria-hidden'), 'false');
+
+  const w3 = s1.wins[1];
+  w3.dispatch('pointerdown', { button: 0, pointerType: 'mouse', pointerId: 2, clientX: 50, clientY: 320, target: { closest: () => null } });
+  const saved = JSON.parse(s1.store.get(STORAGE_KEYS.stageLayout));
+  assert.deepEqual(saved.positions.w1, { left: 15.4, top: 21.4 });
+  assert.deepEqual(saved.order, ['w1', 'w3']);
+
+  // 2. Refresh restores CSS custom properties in <head> BEFORE body parses (zero layout shift)
+  const s2 = createStageHarness(Object.fromEntries(s1.store.entries()));
+  s2.runHead();
+  assert.equal(s2.rootCssVars.get('--stage-w1-left'), '15.400%');
+  assert.equal(s2.rootCssVars.get('--stage-w1-top'), '21.400%');
+  assert.equal(s2.rootCssVars.get('--stage-w1-z'), '11');
+  assert.equal(s2.rootCssVars.get('--stage-w3-z'), '12');
+  assert.equal(s2.rootAttrs.get('data-stage-active'), 'w3');
+  assert.equal(s2.rootAttrs.get('data-stage-moved'), 'true');
+
+  s2.runModule();
+  assert.equal(s2.rootCssVars.get('--stage-w1-left'), '15.400%');
+  assert.equal(s2.rootCssVars.get('--stage-w1-top'), '21.400%');
+  assert.equal(Number(s2.rootCssVars.get('--stage-w3-z')) > Number(s2.rootCssVars.get('--stage-w1-z')), true);
+  assert.equal(s2.resetBtn.getAttribute('aria-hidden'), 'false');
+
+  // 3. Manual reset clears CSS custom properties, stacking order and hides reset button
+  s2.resetBtn.click();
+  assert.equal(s2.rootCssVars.has('--stage-w1-left'), false);
+  assert.equal(s2.rootCssVars.has('--stage-w1-top'), false);
+  assert.equal(s2.rootCssVars.has('--stage-w3-z'), false);
+  assert.equal(s2.rootAttrs.has('data-stage-moved'), false);
+  assert.equal(s2.resetBtn.getAttribute('aria-hidden'), 'true');
+  assert.equal(s2.store.has(STORAGE_KEYS.stageLayout), false);
 });
 
 test('new matching notes are public in syllabus order with local interactive demos', () => {
@@ -233,6 +433,10 @@ test('real Chinese, English, mixed, body-only and empty queries find expected pu
   ]) assert.ok(rankSearch(index, query).some((post) => post.href === expected), query);
   assert.equal(rankSearch(index, '不存在的术语-xyz-98765').length, 0);
   assert.equal(rankSearch(index, 'BERT')[0].href, '/blog/bert/');
+  assert.equal(rankSearch(index, 'DMA')[0].href, '/study-notes/837/network-packet-capture/');
+  assert.equal(rankSearch(index, 'ARP 欺骗')[0].href, '/study-notes/837/dos-ddos-attacks/');
+  assert.equal(rankSearch(index, 'MAC')[0].href, '/study-notes/837/access-control-models/');
+  assert.equal(rankSearch(index, '混杂模式')[0].href, '/study-notes/837/libpcap-winpcap/');
 });
 
 test('homepage, blog archive and about stats match public collection counts', () => {
