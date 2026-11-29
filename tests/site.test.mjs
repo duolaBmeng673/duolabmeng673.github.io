@@ -174,7 +174,9 @@ test('home keeps identity and four linked directions without the five removed de
   const homeCss = read('src/styles/home.css');
   for (const preset of ['research', 'cs', '837']) {
     assert.match(homeCss, new RegExp(`:root\\[data-preset="${preset}"\\] \\.stage \\.w1\\s*\\{[^}]*--code-kw:[^}]*--code-str:[^}]*--code-num:`));
+    assert.match(homeCss, new RegExp(`:root\\[data-preset="${preset}"\\] \\.stage \\.w2\\s*\\{[^}]*--term-seg1-bg:[^}]*--term-seg5-bg:`));
   }
+  assert.match(html, /class="p10k"[\s\S]*?data-terminal-slug-path[\s\S]*?data-terminal-clock/);
   assert.match(homeCss, /\.stage \.wt\s*\{[^}]*cursor:\s*grab;/);
   assert.match(homeCss, /\.stage \.win\[data-dragging="true"\]/);
   assert.match(homeCss, /\.stage-reset-btn\s*\{/);

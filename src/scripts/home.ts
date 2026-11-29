@@ -11,10 +11,23 @@ function initHeroStage() {
   const buttons = [...stage.querySelectorAll<HTMLButtonElement>('[data-preset-slug]')];
   const panels = [...stage.querySelectorAll<HTMLElement>('[data-preset-panel]')];
   const cmdNode = stage.querySelector<HTMLElement>('[data-terminal-cmd]');
+  const slugPathNode = stage.querySelector<HTMLElement>('[data-terminal-slug-path]');
+  const clockNode = stage.querySelector<HTMLElement>('[data-terminal-clock]');
   const copyBtn = stage.querySelector<HTMLButtonElement>('[data-copy-rss]');
 
   let typingTimer = 0;
   let resetTimer = 0;
+
+  if (clockNode) {
+    const syncClock = () => {
+      const now = new Date();
+      clockNode.textContent = [now.getHours(), now.getMinutes(), now.getSeconds()]
+        .map((n) => String(n).padStart(2, '0'))
+        .join(':');
+      window.setTimeout(syncClock, Math.max(150, 1000 - now.getMilliseconds()));
+    };
+    syncClock();
+  }
 
   const typeCommand = (text: string, animate: boolean) => {
     if (!cmdNode) return;
@@ -48,6 +61,7 @@ function initHeroStage() {
     }
 
     typeCommand(`notes ls --cat=${activeSlug} --limit=6`, animate);
+    if (slugPathNode) slugPathNode.textContent = activeSlug;
 
     if (persist) {
       try {
@@ -416,3 +430,208 @@ function initStageWindows(stage: HTMLElement) {
 }
 
 initHeroStage();
+initLightGlassConsole();
+
+function initLightGlassConsole() {
+  const panel = document.querySelector<HTMLElement>('[data-light-glass-console]');
+  const stage = document.querySelector<HTMLElement>('[data-hero-stage]');
+  if (!panel || !stage || panel.dataset.initialized === '1') return;
+  panel.dataset.initialized = '1';
+
+  interface GlassState {
+    winAlpha: number;
+    w1Alpha: number;
+    syncW1: boolean;
+    blur: number;
+    sat: number;
+    stageBd: number;
+    w1Bd: number;
+    innerBd: number;
+    hiAlpha: number;
+    shAlpha: number;
+    shBlur: number;
+  }
+
+  const DEFAULTS: GlassState = {
+    winAlpha: 0.24,
+    w1Alpha: 0.15,
+    syncW1: false,
+    blur: 9,
+    sat: 150,
+    stageBd: 0.22,
+    w1Bd: 0.12,
+    innerBd: 0.00,
+    hiAlpha: 0.42,
+    shAlpha: 0.04,
+    shBlur: 8,
+  };
+
+  const PRESETS: Record<string, GlassState> = {
+    default: { ...DEFAULTS },
+    clear: {
+      winAlpha: 0.34,
+      w1Alpha: 0.34,
+      syncW1: true,
+      blur: 20,
+      sat: 165,
+      stageBd: 0.72,
+      w1Bd: 0.28,
+      innerBd: 0.48,
+      hiAlpha: 0.65,
+      shAlpha: 0.10,
+      shBlur: 24,
+    },
+    liquid: {
+      winAlpha: 0.44,
+      w1Alpha: 0.44,
+      syncW1: true,
+      blur: 22,
+      sat: 190,
+      stageBd: 0.85,
+      w1Bd: 0.32,
+      innerBd: 0.52,
+      hiAlpha: 0.82,
+      shAlpha: 0.12,
+      shBlur: 26,
+    },
+    mist: {
+      winAlpha: 0.76,
+      w1Alpha: 0.78,
+      syncW1: false,
+      blur: 18,
+      sat: 140,
+      stageBd: 0.56,
+      w1Bd: 0.18,
+      innerBd: 0.36,
+      hiAlpha: 0.40,
+      shAlpha: 0.08,
+      shBlur: 18,
+    },
+  };
+
+  type NumKey = Exclude<keyof GlassState, 'syncW1'>;
+  const FLOAT_KEYS: ReadonlyArray<NumKey> = ['winAlpha', 'w1Alpha', 'stageBd', 'w1Bd', 'innerBd', 'hiAlpha', 'shAlpha'];
+
+  let state: GlassState = { ...DEFAULTS };
+  const toggleBtn = panel.querySelector<HTMLButtonElement>('[data-gc-toggle]');
+  const resetBtn = panel.querySelector<HTMLButtonElement>('[data-gc-reset]');
+  const copyBtn = panel.querySelector<HTMLButtonElement>('[data-gc-copy]');
+  const syncInput = panel.querySelector<HTMLInputElement>('[data-gc-sync]');
+  const outputNode = panel.querySelector<HTMLElement>('[data-gc-output]');
+  const presetBtns = [...panel.querySelectorAll<HTMLButtonElement>('[data-gc-preset]')];
+  const rangeInputs = new Map<NumKey, HTMLInputElement>();
+  const valNodes = new Map<NumKey, HTMLElement>();
+
+  for (const el of panel.querySelectorAll<HTMLInputElement>('[data-gc-input]')) {
+    const k = el.dataset.gcInput as NumKey | undefined;
+    if (k) rangeInputs.set(k, el);
+  }
+  for (const el of panel.querySelectorAll<HTMLElement>('[data-gc-val]')) {
+    const k = el.dataset.gcVal as NumKey | undefined;
+    if (k) valNodes.set(k, el);
+  }
+
+  let copyTimer = 0;
+
+  const formatVal = (key: NumKey, num: number) => {
+    if (key === 'blur' || key === 'shBlur') return `${num}px`;
+    if (key === 'sat') return `${num}%`;
+    return num.toFixed(2);
+  };
+
+  const applyAndRender = () => {
+    if (state.syncW1) state.w1Alpha = state.winAlpha;
+
+    stage.style.setProperty('--light-win-alpha', state.winAlpha.toFixed(2));
+    stage.style.setProperty('--light-w1-alpha', state.w1Alpha.toFixed(2));
+    stage.style.setProperty('--light-win-blur', `${state.blur}px`);
+    stage.style.setProperty('--light-win-sat', `${state.sat}%`);
+    stage.style.setProperty('--light-stage-bd-alpha', state.stageBd.toFixed(2));
+    stage.style.setProperty('--light-w1-bd-alpha', state.w1Bd.toFixed(2));
+    stage.style.setProperty('--light-stage-bd-inner-alpha', state.innerBd.toFixed(2));
+    stage.style.setProperty('--light-win-hi-alpha', state.hiAlpha.toFixed(2));
+    stage.style.setProperty('--light-win-sh-alpha', state.shAlpha.toFixed(2));
+    stage.style.setProperty('--light-win-sh-blur', `${state.shBlur}px`);
+
+    for (const [key, input] of rangeInputs) {
+      input.value = String(state[key]);
+      if (key === 'w1Alpha') input.disabled = state.syncW1;
+      const valEl = valNodes.get(key);
+      if (valEl) {
+        valEl.textContent = formatVal(key, state[key]) + (key === 'w1Alpha' && state.syncW1 ? ' (同步)' : '');
+      }
+    }
+    if (syncInput) syncInput.checked = state.syncW1;
+
+    if (outputNode) {
+      outputNode.textContent = [
+        '.stage {',
+        `  --stage-bd: rgba(255, 255, 255, ${state.stageBd.toFixed(2)});`,
+        `  --stage-bd-inner: rgba(255, 255, 255, ${state.innerBd.toFixed(2)});`,
+        '}',
+        '.win {',
+        `  background: rgba(255, 255, 255, ${state.winAlpha.toFixed(2)});`,
+        `  backdrop-filter: blur(${state.blur}px) saturate(${state.sat}%);`,
+        `  box-shadow: inset 0 1px 0 rgba(255, 255, 255, ${state.hiAlpha.toFixed(2)}), 0 0.45rem ${state.shBlur}px rgba(0, 0, 0, ${state.shAlpha.toFixed(2)});`,
+        '}',
+        '.stage .w1 {',
+        `  background: rgba(255, 255, 255, ${state.w1Alpha.toFixed(2)});`,
+        `  border-color: rgba(<preset-rgb>, ${state.w1Bd.toFixed(2)});`,
+        '}',
+      ].join('\n');
+    }
+  };
+
+  for (const [key, input] of rangeInputs) {
+    input.addEventListener('input', () => {
+      state[key] = FLOAT_KEYS.includes(key) ? Number.parseFloat(input.value) : Number.parseInt(input.value, 10);
+      for (const b of presetBtns) b.classList.remove('is-active');
+      applyAndRender();
+    });
+  }
+
+  syncInput?.addEventListener('change', () => {
+    state.syncW1 = syncInput.checked;
+    for (const b of presetBtns) b.classList.remove('is-active');
+    applyAndRender();
+  });
+
+  for (const btn of presetBtns) {
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.gcPreset;
+      if (!name || !PRESETS[name]) return;
+      state = { ...PRESETS[name] };
+      for (const b of presetBtns) b.classList.toggle('is-active', b === btn);
+      applyAndRender();
+    });
+  }
+
+  resetBtn?.addEventListener('click', () => {
+    state = { ...DEFAULTS };
+    for (const b of presetBtns) b.classList.toggle('is-active', b.dataset.gcPreset === 'default');
+    applyAndRender();
+  });
+
+  toggleBtn?.addEventListener('click', () => {
+    const collapsed = panel.dataset.collapsed === 'true';
+    panel.dataset.collapsed = collapsed ? 'false' : 'true';
+    toggleBtn.textContent = collapsed ? '收起' : '调试';
+    toggleBtn.setAttribute('aria-expanded', collapsed ? 'true' : 'false');
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    if (!outputNode) return;
+    try {
+      await navigator.clipboard.writeText(outputNode.textContent ?? '');
+      copyBtn.textContent = '✓ 已复制';
+    } catch {
+      copyBtn.textContent = '请手动复制';
+    }
+    window.clearTimeout(copyTimer);
+    copyTimer = window.setTimeout(() => {
+      copyBtn.textContent = '复制参数';
+    }, 1400);
+  });
+
+  applyAndRender();
+}

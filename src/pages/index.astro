@@ -145,25 +145,56 @@ const activityPayloadJson = JSON.stringify({
 
       <div class="win w2" data-win-id="w2">
         <div class="wt">
-          <span>Terminal</span>
+          <span class="wt-dots">
+            <i />
+            <i />
+            <i />
+            <span>Terminal</span>
+          </span>
           <button class="cp" id="cp" type="button" data-copy-rss aria-label="复制 RSS 订阅地址">⧉ 复制 RSS</button>
         </div>
         <div class="wb term" id="term" aria-live="polite">
-          <div class="tl">
-            <span class="pr">$ </span>
-            <span data-terminal-cmd>notes ls --cat=all --limit=6</span>
-          </div>
-          {data.presets.map((cat, idx) => (
-            <div class="term-panel" data-preset-panel={cat.slug} hidden={idx !== 0}>
-              {cat.notes.map((n, k) => (
-                <div class="tl fi" style={`animation-delay: ${k * 75}ms;`}>
-                  <span class="ok">✓</span>
-                  <span class="dim">{n.date}</span>
-                  <a href={n.href}>{n.title}</a>
-                </div>
-              ))}
+          <div class="term-main">
+            <div class="p10k" aria-hidden="true">
+              <div class="p10k-top">
+                <span class="p10k-elbow-top"></span>
+                <span class="p10k-fade-l"></span>
+                <span class="p10k-seg p10k-l1">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" /></svg>
+                </span>
+                <span class="p10k-seg p10k-l2">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+                  <span>~/<span data-terminal-slug-path>all</span></span>
+                </span>
+                <span class="p10k-bridge"></span>
+                <span class="p10k-seg p10k-r1">✓</span>
+                <span class="p10k-seg p10k-r2">
+                  <span>base</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 10h4v4H8z" /><path d="M12 10h4" /></svg>
+                </span>
+                <span class="p10k-seg p10k-r3">
+                  <span>at <span data-terminal-clock>00:00:00</span></span>
+                </span>
+                <span class="p10k-fade-r"></span>
+              </div>
             </div>
-          ))}
+            <div class="tl tl-cmd">
+              <span class="p10k-elbow-bot" aria-hidden="true"></span>
+              <span class="pr">$ </span>
+              <span data-terminal-cmd>notes ls --cat=all --limit=6</span>
+            </div>
+            {data.presets.map((cat, idx) => (
+              <div class="term-panel" data-preset-panel={cat.slug} hidden={idx !== 0}>
+                {cat.notes.map((n, k) => (
+                  <div class="tl fi" style={`animation-delay: ${k * 75}ms;`}>
+                    <span class="ok">✓</span>
+                    <span class="dim">{n.date}</span>
+                    <a href={n.href}>{n.title}</a>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
           <div class="tl">
             <span class="pr">$ </span>
             <i class="cur" aria-hidden="true" />
@@ -191,6 +222,81 @@ const activityPayloadJson = JSON.stringify({
       </button>
     </div>
   </section>
+
+  {import.meta.env.DEV && (
+    <aside class="glass-console" data-light-glass-console data-collapsed="true" aria-label="浅色模式 Stage 玻璃参数控制台">
+      <div class="glass-console-head">
+        <span class="glass-console-title">浅色 Stage 参数</span>
+        <span class="glass-console-actions">
+          <button type="button" class="glass-console-btn" data-gc-reset>↺ 还原</button>
+          <button type="button" class="glass-console-btn" data-gc-toggle aria-expanded="false">调试</button>
+        </span>
+      </div>
+      <div class="glass-console-body" data-gc-body>
+        <div class="glass-console-presets" role="group" aria-label="快捷透明预设">
+          <button type="button" class="glass-console-preset is-active" data-gc-preset="default">默认</button>
+          <button type="button" class="glass-console-preset" data-gc-preset="clear">清透高透</button>
+          <button type="button" class="glass-console-preset" data-gc-preset="liquid">液态反光</button>
+          <button type="button" class="glass-console-preset" data-gc-preset="mist">柔和雾面</button>
+        </div>
+        <div class="glass-console-sliders">
+          <label class="gc-row">
+            <span class="gc-row-top"><span>通用窗口透明度 (.win)</span><span class="gc-val" data-gc-val="winAlpha">0.24</span></span>
+            <input type="range" min="0.15" max="0.95" step="0.01" value="0.24" data-gc-input="winAlpha" />
+          </label>
+          <div class="gc-row">
+            <label>
+              <span class="gc-row-top"><span>about.ts 透明度 (.w1)</span><span class="gc-val" data-gc-val="w1Alpha">0.15</span></span>
+              <input type="range" min="0.15" max="0.95" step="0.01" value="0.15" data-gc-input="w1Alpha" />
+            </label>
+            <label class="gc-sync">
+              <input type="checkbox" data-gc-sync />
+              <span>与 .win 透明度同步</span>
+            </label>
+          </div>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>毛玻璃模糊 (blur)</span><span class="gc-val" data-gc-val="blur">9px</span></span>
+            <input type="range" min="0" max="32" step="1" value="9" data-gc-input="blur" />
+          </label>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>毛玻璃饱和度 (saturate)</span><span class="gc-val" data-gc-val="sat">150%</span></span>
+            <input type="range" min="100" max="220" step="5" value="150" data-gc-input="sat" />
+          </label>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>窗口外描边 (--stage-bd)</span><span class="gc-val" data-gc-val="stageBd">0.22</span></span>
+            <input type="range" min="0.00" max="1.00" step="0.02" value="0.22" data-gc-input="stageBd" />
+          </label>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>about.ts 主题描边 (.w1)</span><span class="gc-val" data-gc-val="w1Bd">0.12</span></span>
+            <input type="range" min="0.00" max="0.60" step="0.02" value="0.12" data-gc-input="w1Bd" />
+          </label>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>标题栏内分隔线</span><span class="gc-val" data-gc-val="innerBd">0.00</span></span>
+            <input type="range" min="0.00" max="1.00" step="0.02" value="0.00" data-gc-input="innerBd" />
+          </label>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>顶边高光 (inset hi)</span><span class="gc-val" data-gc-val="hiAlpha">0.42</span></span>
+            <input type="range" min="0.00" max="1.00" step="0.02" value="0.42" data-gc-input="hiAlpha" />
+          </label>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>外阴影透明度</span><span class="gc-val" data-gc-val="shAlpha">0.04</span></span>
+            <input type="range" min="0.00" max="0.35" step="0.01" value="0.04" data-gc-input="shAlpha" />
+          </label>
+          <label class="gc-row">
+            <span class="gc-row-top"><span>外阴影模糊半径</span><span class="gc-val" data-gc-val="shBlur">8px</span></span>
+            <input type="range" min="6" max="40" step="1" value="8" data-gc-input="shBlur" />
+          </label>
+        </div>
+        <div class="glass-console-export">
+          <div class="glass-console-export-head">
+            <span>导出 CSS（仅浅色模式）</span>
+            <button type="button" class="glass-console-btn" data-gc-copy>复制参数</button>
+          </div>
+          <pre data-gc-output></pre>
+        </div>
+      </div>
+    </aside>
+  )}
   </div>
 
   <script>
