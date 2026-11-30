@@ -113,8 +113,14 @@ interface StageWindowPos {
   top: number;
 }
 
+interface StageWindowSize {
+  width: number;
+  height: number;
+}
+
 interface StageLayoutState {
   positions: Record<string, StageWindowPos>;
+  sizes: Record<string, StageWindowSize>;
   order: string[];
 }
 
@@ -126,6 +132,7 @@ function initStageWindows(stage: HTMLElement) {
   const resetBtn = stage.querySelector<HTMLButtonElement>('[data-stage-reset]');
   const desktopMedia = window.matchMedia?.('(min-width: 900px)');
   const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, [role="button"], [role="radio"]';
+  const RESIZE_DIRS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const;
   const STAGE_INSET = 6;
   const DRAG_THRESHOLD = 3;
 
@@ -138,6 +145,7 @@ function initStageWindows(stage: HTMLElement) {
 
   const state: StageLayoutState = {
     positions: {},
+    sizes: {},
     order: [],
   };
 
@@ -149,6 +157,16 @@ function initStageWindows(stage: HTMLElement) {
   const clearWinPos = (id: string) => {
     root.style.removeProperty(`--stage-${id}-left`);
     root.style.removeProperty(`--stage-${id}-top`);
+  };
+
+  const setWinSize = (id: string, size: StageWindowSize) => {
+    root.style.setProperty(`--stage-${id}-width`, `${size.width.toFixed(3)}%`);
+    root.style.setProperty(`--stage-${id}-height`, `${size.height.toFixed(3)}%`);
+  };
+
+  const clearWinSize = (id: string) => {
+    root.style.removeProperty(`--stage-${id}-width`);
+    root.style.removeProperty(`--stage-${id}-height`);
   };
 
   const setWinZ = (id: string, z: number) => {
@@ -181,10 +199,25 @@ function initStageWindows(stage: HTMLElement) {
         }
       }
 
+      const sizes: Record<string, StageWindowSize> = {};
+      if (parsed.sizes && typeof parsed.sizes === 'object') {
+        for (const [id, dim] of Object.entries(parsed.sizes)) {
+          if (!winById.has(id) || !dim || typeof dim !== 'object') continue;
+          const width = Number(dim.width);
+          const height = Number(dim.height);
+          if (Number.isFinite(width) && Number.isFinite(height)) {
+            sizes[id] = {
+              width: Math.max(10, Math.min(99, width)),
+              height: Math.max(10, Math.min(99, height)),
+            };
+          }
+        }
+      }
+
       const order = Array.isArray(parsed.order)
         ? parsed.order.filter((id): id is string => typeof id === 'string' && winById.has(id))
         : [];
-      return { positions, order };
+      return { positions, sizes, order };
     } catch {
       return null;
     }
@@ -193,8 +226,9 @@ function initStageWindows(stage: HTMLElement) {
   const writeLayout = () => {
     try {
       const hasPositions = Object.keys(state.positions).length > 0;
+      const hasSizes = Object.keys(state.sizes).length > 0;
       const hasOrder = state.order.length > 0;
-      if (!hasPositions && !hasOrder) {
+      if (!hasPositions && !hasSizes && !hasOrder) {
         localStorage.removeItem(STORAGE_KEYS.stageLayout);
       } else {
         localStorage.setItem(STORAGE_KEYS.stageLayout, JSON.stringify(state));
@@ -205,7 +239,7 @@ function initStageWindows(stage: HTMLElement) {
   };
 
   const syncResetControl = () => {
-    const hasMoved = Object.keys(state.positions).length > 0;
+    const hasMoved = Object.keys(state.positions).length > 0 || Object.keys(state.sizes).length > 0;
     if (hasMoved) {
       stage.dataset.hasMoved = 'true';
       root.setAttribute('data-stage-moved', 'true');
@@ -241,6 +275,112 @@ function initStageWindows(stage: HTMLElement) {
     };
   };
 
+  const measureInlineWidth = (el: HTMLElement) => {
+    if (typeof document.createRange === 'function') {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const w = range.getBoundingClientRect().width;
+      if (Number.isFinite(w) && w > 0) return w;
+    }
+    return el.scrollWidth || el.getBoundingClientRect().width;
+  };
+
+  const computeMinSize = (win: HTMLElement, winId: string | undefined, stageRect: DOMRect) => {
+    const maxW = Math.max(120, stageRect.width - 2 * STAGE_INSET);
+    const maxH = Math.max(100, stageRect.height - 2 * STAGE_INSET);
+    if (typeof win.querySelector !== 'function' || typeof window.getComputedStyle !== 'function') {
+      return { minW: Math.min(260, maxW), minH: Math.min(180, maxH) };
+    }
+
+    const wt = win.querySelector<HTMLElement>('.wt');
+    const wtH = wt ? Math.ceil(wt.getBoundingClientRect().height) : 32;
+    let wtMinW = 140;
+    if (wt) {
+      const wtCs = getComputedStyle(wt);
+      const padH = (Number.parseFloat(wtCs.paddingLeft) || 0) + (Number.parseFloat(wtCs.paddingRight) || 0);
+      let kidsW = 0;
+      for (const child of [...wt.children] as HTMLElement[]) {
+        kidsW += child.getBoundingClientRect().width;
+      }
+      wtMinW = kidsW + padH + 24;
+    }
+
+    let minW = Math.max(240, wtMinW);
+    let minH = Math.max(150, wtH + 80);
+
+    if (winId === 'w1') {
+      const wb = win.querySelector<HTMLElement>('.wb');
+      const codeb = win.querySelector<HTMLElement>('.codeb');
+      if (wb && codeb) {
+        const wbCs = getComputedStyle(wb);
+        const padH = (Number.parseFloat(wbCs.paddingLeft) || 0) + (Number.parseFloat(wbCs.paddingRight) || 0);
+        const padV = (Number.parseFloat(wbCs.paddingTop) || 0) + (Number.parseFloat(wbCs.paddingBottom) || 0);
+        let maxLineW = 0;
+        for (const line of [...codeb.querySelectorAll<HTMLElement>('.l')]) {
+          maxLineW = Math.max(maxLineW, measureInlineWidth(line));
+        }
+        const cbCs = getComputedStyle(codeb);
+        const cbPadH = (Number.parseFloat(cbCs.paddingLeft) || 0) + (Number.parseFloat(cbCs.paddingRight) || 0);
+        minW = Math.max(minW, maxLineW + padH + cbPadH + 16);
+        minH = Math.max(minH, wtH + codeb.scrollHeight + padV + 6);
+      }
+    } else if (winId === 'w2') {
+      const term = win.querySelector<HTMLElement>('.term');
+      const p10kTop = win.querySelector<HTMLElement>('.p10k-top');
+      const cmdLine = win.querySelector<HTMLElement>('.tl-cmd');
+      if (term) {
+        const tCs = getComputedStyle(term);
+        const padH = (Number.parseFloat(tCs.paddingLeft) || 0) + (Number.parseFloat(tCs.paddingRight) || 0);
+        const padV = (Number.parseFloat(tCs.paddingTop) || 0) + (Number.parseFloat(tCs.paddingBottom) || 0);
+        let p10kMinW = 0;
+        if (p10kTop) {
+          for (const seg of [...p10kTop.children] as HTMLElement[]) {
+            if (seg.classList.contains('p10k-bridge')) continue;
+            p10kMinW += seg.getBoundingClientRect().width;
+          }
+          p10kMinW += 24; // reserve at least a crisp dashed bridge segment inside green box
+        }
+        const cmdMinW = cmdLine ? measureInlineWidth(cmdLine) + 12 : 0;
+        minW = Math.max(minW, p10kMinW + padH + 8, cmdMinW + padH + 8);
+        const termMain = term.querySelector<HTMLElement>('.term-main');
+        const trailing = term.lastElementChild as HTMLElement | null;
+        const innerH = termMain && trailing && trailing !== termMain
+          ? termMain.scrollHeight + trailing.getBoundingClientRect().height + 8
+          : term.scrollHeight - padV;
+        minH = Math.max(minH, wtH + innerH + padV + 10);
+      }
+    } else if (winId === 'w3') {
+      const pst = win.querySelector<HTMLElement>('.pst');
+      if (pst) {
+        const pCs = getComputedStyle(pst);
+        const padH = (Number.parseFloat(pCs.paddingLeft) || 0) + (Number.parseFloat(pCs.paddingRight) || 0);
+        let maxRowW = 0;
+        for (const row of [...pst.querySelectorAll<HTMLElement>('.r')]) {
+          const rCs = getComputedStyle(row);
+          const rPad = (Number.parseFloat(rCs.paddingLeft) || 0) + (Number.parseFloat(rCs.paddingRight) || 0);
+          let rowContent = 0;
+          for (const part of [...row.children] as HTMLElement[]) {
+            rowContent += part.getBoundingClientRect().width;
+          }
+          maxRowW = Math.max(maxRowW, rowContent + rPad + 36);
+        }
+        minW = Math.max(minW, maxRowW + padH + 8);
+        const rowCount = pst.querySelectorAll('.r').length || 4;
+        minH = Math.max(minH, wtH + rowCount * 30 + 18);
+      }
+    } else if (winId === 'w4') {
+      const statsBar = win.querySelector<HTMLElement>('.heat-stats-bar');
+      const statsH = statsBar ? statsBar.getBoundingClientRect().height : 28;
+      minW = Math.max(minW, 460, stageRect.width * 0.42);
+      minH = Math.max(minH, wtH + statsH + 145, 220);
+    }
+
+    return {
+      minW: Math.min(maxW, Math.ceil(minW)),
+      minH: Math.min(maxH, Math.ceil(minH)),
+    };
+  };
+
   const applySavedLayout = () => {
     const saved = readLayout();
     if (!saved) {
@@ -249,7 +389,15 @@ function initStageWindows(stage: HTMLElement) {
     }
 
     state.positions = saved.positions;
+    state.sizes = saved.sizes;
     state.order = saved.order;
+
+    for (const [id, dim] of Object.entries(state.sizes)) {
+      if (!winById.has(id)) continue;
+      if (!root.style.getPropertyValue(`--stage-${id}-width`)) {
+        setWinSize(id, dim);
+      }
+    }
 
     for (const [id, coord] of Object.entries(state.positions)) {
       const win = winById.get(id);
@@ -303,16 +451,21 @@ function initStageWindows(stage: HTMLElement) {
       const id = idByWin.get(win);
       if (id) {
         clearWinPos(id);
+        clearWinSize(id);
         clearWinZ(id);
       }
       win.style.left = '';
       win.style.top = '';
+      win.style.width = '';
+      win.style.height = '';
       win.style.zIndex = '';
       delete win.dataset.winActive;
       delete win.dataset.dragging;
+      delete win.dataset.resizing;
     }
     root.removeAttribute('data-stage-active');
     state.positions = {};
+    state.sizes = {};
     state.order = [];
     topZ = 10;
     syncResetControl();
@@ -408,15 +561,136 @@ function initStageWindows(stage: HTMLElement) {
       window.addEventListener('pointercancel', finish);
     });
 
+    if (typeof document.createElement === 'function' && typeof win.appendChild === 'function') {
+      const winId = idByWin.get(win);
+      for (const dir of RESIZE_DIRS) {
+        const handle = document.createElement('span');
+        handle.className = 'win-resize';
+        handle.dataset.dir = dir;
+        handle.setAttribute('aria-hidden', 'true');
+        handle.addEventListener('pointerdown', (event) => {
+          if (desktopMedia && !desktopMedia.matches) return;
+          if (event.button !== 0 && event.pointerType === 'mouse') return;
+          event.stopPropagation();
+          event.preventDefault();
+          bringToFront(win);
+
+          const stageRect = stage.getBoundingClientRect();
+          const winRect = win.getBoundingClientRect();
+          if (stageRect.width <= 0 || stageRect.height <= 0) return;
+
+          const { minW, minH } = computeMinSize(win, winId, stageRect);
+          const pointerId = event.pointerId;
+          const startX = event.clientX;
+          const startY = event.clientY;
+          const origLeft = winRect.left - stageRect.left;
+          const origTop = winRect.top - stageRect.top;
+          const origW = winRect.width;
+          const origH = winRect.height;
+          const origRight = origLeft + origW;
+          const origBottom = origTop + origH;
+
+          let resizing = false;
+          let latestSize: StageWindowSize | null = null;
+          let latestPos: StageWindowPos | null = null;
+
+          const onResizeMove = (moveEvent: PointerEvent) => {
+            if (moveEvent.pointerId !== pointerId) return;
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            if (!resizing) {
+              if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+              resizing = true;
+              delete stage.dataset.resetting;
+              win.dataset.resizing = 'true';
+              try {
+                handle.setPointerCapture(pointerId);
+              } catch {
+                /* Pointer capture is optional. */
+              }
+            }
+
+            let nextLeft = origLeft;
+            let nextTop = origTop;
+            let nextW = origW;
+            let nextH = origH;
+
+            if (dir.includes('e')) {
+              const maxW = Math.max(minW, stageRect.width - STAGE_INSET - origLeft);
+              nextW = Math.min(maxW, Math.max(minW, origW + dx));
+            } else if (dir.includes('w')) {
+              const maxLeft = origRight - minW;
+              nextLeft = Math.min(maxLeft, Math.max(STAGE_INSET, origLeft + dx));
+              nextW = origRight - nextLeft;
+            }
+
+            if (dir.includes('s')) {
+              const maxH = Math.max(minH, stageRect.height - STAGE_INSET - origTop);
+              nextH = Math.min(maxH, Math.max(minH, origH + dy));
+            } else if (dir.includes('n')) {
+              const maxTop = origBottom - minH;
+              nextTop = Math.min(maxTop, Math.max(STAGE_INSET, origTop + dy));
+              nextH = origBottom - nextTop;
+            }
+
+            latestSize = {
+              width: Number(((nextW / stageRect.width) * 100).toFixed(3)),
+              height: Number(((nextH / stageRect.height) * 100).toFixed(3)),
+            };
+            if (winId) {
+              setWinSize(winId, latestSize);
+              state.sizes[winId] = latestSize;
+              if (dir.includes('w') || dir.includes('n')) {
+                latestPos = {
+                  left: Number(((nextLeft / stageRect.width) * 100).toFixed(3)),
+                  top: Number(((nextTop / stageRect.height) * 100).toFixed(3)),
+                };
+                setWinPos(winId, latestPos);
+                state.positions[winId] = latestPos;
+              }
+            }
+            syncResetControl();
+          };
+
+          const finishResize = (endEvent: PointerEvent) => {
+            if (endEvent.pointerId !== pointerId) return;
+            window.removeEventListener('pointermove', onResizeMove);
+            window.removeEventListener('pointerup', finishResize);
+            window.removeEventListener('pointercancel', finishResize);
+            if (resizing) {
+              delete win.dataset.resizing;
+              if (winId && latestSize) {
+                state.sizes[winId] = latestSize;
+                if (latestPos) state.positions[winId] = latestPos;
+                writeLayout();
+              }
+              try {
+                if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+              } catch {
+                /* Ignore capture release errors. */
+              }
+            }
+          };
+
+          window.addEventListener('pointermove', onResizeMove);
+          window.addEventListener('pointerup', finishResize);
+          window.addEventListener('pointercancel', finishResize);
+        });
+        win.appendChild(handle);
+      }
+    }
+
     win.addEventListener('dblclick', (event) => {
       if (desktopMedia && !desktopMedia.matches) return;
       const target = event.target as HTMLElement | null;
       if (!target?.closest('.wt') || target.closest(INTERACTIVE_SELECTOR)) return;
       const winId = idByWin.get(win);
-      if (!winId || !state.positions[winId]) return;
+      if (!winId || (!state.positions[winId] && !state.sizes[winId])) return;
       if (!reducedMotion()) stage.dataset.resetting = 'true';
       clearWinPos(winId);
+      clearWinSize(winId);
       delete state.positions[winId];
+      delete state.sizes[winId];
       syncResetControl();
       writeLayout();
       if (!reducedMotion()) {

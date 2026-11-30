@@ -108,6 +108,7 @@ const navItems = [
               if (stageSaved && typeof stageSaved === 'object') {
                 const validIds = ['w1', 'w2', 'w3', 'w4'];
                 const pos = stageSaved.positions && typeof stageSaved.positions === 'object' ? stageSaved.positions : {};
+                const sizes = stageSaved.sizes && typeof stageSaved.sizes === 'object' ? stageSaved.sizes : {};
                 let hasMoved = false;
                 for (let i = 0; i < validIds.length; i++) {
                   const id = validIds[i];
@@ -115,6 +116,12 @@ const navItems = [
                   if (p && typeof p.left === 'number' && typeof p.top === 'number' && Number.isFinite(p.left) && Number.isFinite(p.top)) {
                     root.style.setProperty('--stage-' + id + '-left', Math.max(0, Math.min(95, p.left)).toFixed(3) + '%');
                     root.style.setProperty('--stage-' + id + '-top', Math.max(0, Math.min(95, p.top)).toFixed(3) + '%');
+                    hasMoved = true;
+                  }
+                  const sz = sizes[id];
+                  if (sz && typeof sz.width === 'number' && typeof sz.height === 'number' && Number.isFinite(sz.width) && Number.isFinite(sz.height)) {
+                    root.style.setProperty('--stage-' + id + '-width', Math.max(10, Math.min(99, sz.width)).toFixed(3) + '%');
+                    root.style.setProperty('--stage-' + id + '-height', Math.max(10, Math.min(99, sz.height)).toFixed(3) + '%');
                     hasMoved = true;
                   }
                 }
@@ -293,8 +300,6 @@ const navItems = [
               <span data-theme-icon="dark">当前主题：深色</span>
             </span>
           </button>
-
-          <a class="nav-gh" href={siteConfig.github} target="_blank" rel="noreferrer">GitHub ↗</a>
 
           <button
             type="button"

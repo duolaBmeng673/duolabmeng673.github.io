@@ -9,6 +9,7 @@ export interface TechTextProps {
   fontWeight?: number;
   fontSize?: number;
   letterSpacing?: number;
+  baselineY?: number;
   color?: string;
   accentColor?: string;
   align?: 'left' | 'center' | 'right';
@@ -82,6 +83,7 @@ interface SettingsSnapshot {
   fontWeight: number;
   fontSize: number;
   letterSpacing: number;
+  baselineY?: number;
   color: string;
   accentColor: string;
   align: 'left' | 'center' | 'right';
@@ -141,6 +143,7 @@ const TechText = ({
   fontWeight = 600,
   fontSize = 150,
   letterSpacing = -0.05,
+  baselineY,
   color = 'currentColor',
   accentColor = 'currentColor',
   align = 'center',
@@ -177,6 +180,7 @@ const TechText = ({
       fontWeight,
       fontSize,
       letterSpacing,
+      baselineY,
       color,
       accentColor,
       align,
@@ -316,6 +320,7 @@ const TechText = ({
         s.fontWeight,
         s.fontSize,
         s.letterSpacing,
+        s.baselineY ?? '',
         s.align,
         ink,
         s.dashLength,
@@ -351,7 +356,7 @@ const TechText = ({
       const start =
         s.align === 'left' ? margin : s.align === 'right' ? width - margin - inkWidth : (width - inkWidth) / 2;
       const x = start + m.actualBoundingBoxLeft;
-      const baseline = (height - inkHeight) / 2 + m.actualBoundingBoxAscent;
+      const baseline = s.baselineY !== undefined ? s.baselineY : (height - inkHeight) / 2 + m.actualBoundingBoxAscent;
       const xHeight = baseline - probe.measureText('x').actualBoundingBoxAscent;
       const capHeight = baseline - probe.measureText('H').actualBoundingBoxAscent;
       const ascender = baseline - probe.measureText('d').actualBoundingBoxAscent;
