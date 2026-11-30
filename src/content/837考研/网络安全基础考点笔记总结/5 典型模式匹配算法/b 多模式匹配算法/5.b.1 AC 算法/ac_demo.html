@@ -2,77 +2,208 @@
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AC 自动机：初始化与匹配演示</title>
 <style>
-:root{--bg:#fff;--fg:#222;--mut:#777;--node:#dbeafe;--acc:#f59e0b;--fail:#dc2626;--out:#16a34a;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#eee;--mut:#999;--node:#1e3a5f}}
-body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif;max-width:820px;margin:auto}
-h3{margin:0 0 6px}.ph{color:var(--mut);font-size:13px}
-svg{width:100%;height:auto;border:1px solid var(--mut);border-radius:8px}
-button{padding:6px 16px;margin:8px 6px 8px 0;font-size:14px;cursor:pointer}
-#d{min-height:3.2em;padding:8px 10px;border-left:4px solid var(--acc);background:rgba(128,128,128,.1)}
-table{border-collapse:collapse;margin:6px 0;font-size:13px}td,th{border:1px solid var(--mut);padding:2px 8px;text-align:center}
-.t span{display:inline-block;width:26px;text-align:center;border:1px solid var(--mut);font:600 16px monospace}
-.t .on{background:var(--acc);color:#000}
+:root{--bg:#fff;--fg:#121217;--ts:#3d3d48;--mut:#656573;--bd:rgba(18,18,24,.14);--bd-s:rgba(18,18,24,.28);--soft:#f4f3ef;--pat:#dbeafe;--patb:#60a5fa;--ok:#bbf7d0;--okb:#16a34a;--bad:#fecaca;--badb:#dc2626;--hl:#fde68a;--hlb:#d97706;--hl-fg:#111827;--bm-ac:#2563eb;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#111019;--fg:#f3f2f7;--ts:#c9c7d6;--mut:#9390a6;--bd:rgba(255,255,255,.14);--bd-s:rgba(255,255,255,.28);--soft:#1a1825;--pat:#1e3a8a;--patb:#60a5fa;--ok:#14532d;--okb:#4ade80;--bad:#7f1d1d;--badb:#f87171;--hl:#78350f;--hlb:#fbbf24;--hl-fg:#fef3c7;--bm-ac:#60a5fa}}
+:root[data-theme="dark"]{--bg:#111019;--fg:#f3f2f7;--ts:#c9c7d6;--mut:#9390a6;--bd:rgba(255,255,255,.14);--bd-s:rgba(255,255,255,.28);--soft:#1a1825;--pat:#1e3a8a;--patb:#60a5fa;--ok:#14532d;--okb:#4ade80;--bad:#7f1d1d;--badb:#f87171;--hl:#78350f;--hlb:#fbbf24;--hl-fg:#fef3c7;--bm-ac:#60a5fa}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px/1.65 system-ui,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+h1{font-size:1.1rem;margin:0 0 4px}.sub{color:var(--mut);font-size:13px;margin-bottom:10px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);max-width:100%}
+input[type="text"],button{min-height:38px;padding:5px 10px;border:1px solid var(--bd-s);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+input[type="text"]{min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+button{padding:5px 14px;cursor:pointer}button:disabled{opacity:.42;cursor:default}
+.bar button.p{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+.bar button.p:hover:not(:disabled){filter:brightness(1.06);background:#2563eb}
+.err{color:var(--badb);font-size:13px;font-weight:600}
+.phase-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.pill{padding:3px 10px;border-radius:999px;border:1px solid var(--bd);background:var(--soft);color:var(--mut);font-size:12px}
+.pill.is-on{border-color:var(--bm-ac);color:var(--bm-ac);background:color-mix(in srgb,var(--bm-ac) 12%,var(--bg));font-weight:600}
+.svg-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:var(--soft);padding:8px}
+svg{display:block;width:100%;height:auto;cursor:pointer}
+#msg{min-height:66px;margin:10px 0;padding:10px 14px;border-left:4px solid var(--bm-ac);border-radius:0 8px 8px 0;background:var(--soft);line-height:1.65}
+#msg.fail-step{border-left-color:var(--badb)}#msg.hit-step{border-left-color:var(--okb)}
+#msg code{background:var(--bg);border:1px solid var(--bd);padding:1px 5px;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.gd{color:var(--okb);font-weight:700}.bd{color:var(--badb);font-weight:700}
+.text-tape{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0}
+.cell-t{display:inline-flex;flex-direction:column;align-items:center;min-width:30px;padding:3px 5px 2px;border-radius:5px;border:1.5px solid var(--bd-s);background:var(--bg);font:700 15px/1.25 ui-monospace,Consolas,monospace}
+.cell-t small{font-size:10px;font-weight:400;color:var(--mut)}
+.cell-t.is-cur{background:var(--hl);border-color:var(--hlb);color:var(--hl-fg)}.cell-t.is-cur small{color:var(--hl-fg);opacity:.78}
+.cell-t.is-hit{background:var(--ok);border-color:var(--okb)}
+.tables{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-top:8px}
+.tbl-scroll{max-width:100%;overflow-x:auto}
+table{border-collapse:collapse;font:13px ui-monospace,Consolas,monospace}
+th,td{border:1px solid var(--bd);padding:5px 10px;text-align:center;white-space:nowrap}
+th{background:var(--soft);font-weight:600}
+td.h,th.h{background:var(--hl);color:var(--hl-fg);font-weight:700}
+td.out-hi{background:var(--ok);border-color:var(--okb);font-weight:700}
 </style></head><body>
-<h3>AC 自动机演示　模式集 {he, she, his, hers}　文本 "ushers"</h3>
-<div class="ph" id="ph"></div>
-<svg id="s" viewBox="0 0 600 350"></svg>
-<div><button id="pv">◀ 上一步</button><button id="nx">下一步 ▶</button><button id="rs">重置</button><span id="c" class="ph"></span></div>
-<div id="d"></div>
-<div class="t" id="t"></div>
-<div id="tb"></div>
+<h1 id="title">AC 自动机演示：模式集 {he, she, his, hers} · 文本 "ushers"</h1>
+<div class="sub">支持自定义输入模式集 P 与文本 TXT 辅助验算；点击图形、点「下一步」或按 → / ← 键步进。</div>
+<div class="bar">
+  <label>模式集 P（逗号/空格分隔）<input type="text" id="inP" size="26" value="he, she, his, hers"></label>
+  <label>文本 TXT<input type="text" id="inT" size="16" value="ushers"></label>
+  <button type="button" id="load" class="p">载入构建</button>
+  <span id="err" class="err" role="alert"></span>
+</div>
+<div class="bar">
+  <button type="button" id="rs">⏮ 重置</button>
+  <button type="button" id="pv">◀ 上一步</button>
+  <button type="button" id="nx" class="p">下一步 ▶</button>
+  <button type="button" id="next-ph">下一阶段 ⏭</button>
+  <span id="step-count" style="font-size:12.5px;color:var(--mut);"></span>
+</div>
+<div class="phase-pills">
+  <span class="pill" data-ph="A">① 构建 Trie 与基础 output</span>
+  <span class="pill" data-ph="B">② BFS 求失效函数 f 与合并 output</span>
+  <span class="pill" data-ph="C">③ 扫描文本（g 转移 / f 回退）</span>
+</div>
+<div class="svg-wrap"><svg id="sv" viewBox="0 0 680 320"></svg></div>
+<div id="msg" role="status" aria-live="polite"></div>
+<div class="text-tape" id="tape"></div>
+<div class="tables"><div class="tbl-scroll" id="tbl-f"></div><div class="tbl-scroll" id="tbl-out"></div></div>
 <script>
-const P=["he","she","his","hers"],TXT="ushers";
-const pos={0:[50,120],1:[170,120],2:[290,120],8:[410,120],9:[530,120],6:[290,210],7:[410,210],3:[170,300],4:[290,300],5:[410,300]};
-const steps=[],trans={0:{}},f={},out={};let n=0,ph="A";
-const vis={nodes:[0],edges:[],loop:false};
-const snap=(txt,o={})=>steps.push({txt,ph,nodes:[...vis.nodes],edges:vis.edges.map(e=>[...e]),loop:vis.loop,f:{...f},out:JSON.parse(JSON.stringify(out)),ti:-1,found:[],...o});
-// ① 建 Trie + output
-P.forEach(p=>{let s=0;snap(`插入「${p}」，从状态 0 出发`,{cur:0});
- for(const a of p){const e=trans[s][a];
-  if(e!==undefined){snap(`g(${s},${a})=${e} 已存在，复用该边`,{cur:e,hl:[s,e]});s=e}
-  else{const t=++n;trans[s][a]=t;trans[t]={};vis.nodes.push(t);vis.edges.push([s,t,a]);snap(`新建状态 ${t}，边 ${s}→${t} 标 ${a}`,{cur:t,hl:[s,t]});s=t}}
- (out[s]=out[s]||[]).push(p);snap(`状态 ${s} 是「${p}」的终点：output(${s})={${out[s]}}`,{cur:s})});
-vis.loop=true;snap("对 h、s 之外的字符给状态 0 加自环 ¬{h,s}，保证 g(0,a)≠fail",{cur:0});
-// ② 求失效函数 f（BFS）
-ph="B";const g=(s,a)=>trans[s][a]!==undefined?trans[s][a]:(s===0?0:undefined);
-const q=[];for(const a in trans[0]){f[trans[0][a]]=0;q.push(trans[0][a])}
-snap("深度 1 的状态 1、3：f=0（单字符没有非空真后缀）");
-while(q.length){const r=q.shift();for(const a in trans[r]){const r2=trans[r][a];q.push(r2);
- let st=f[r],x=`g(${r},${a})=${r2}；state=f(${r})=${st}`;
- while(g(st,a)===undefined){const nx=f[st];x+=`；g(${st},${a})=fail，state=f(${st})=${nx}`;st=nx}
- f[r2]=g(st,a);x+=`；f(${r2})=g(${st},${a})=${f[r2]}`;
- const add=(out[f[r2]]||[]).filter(w=>!(out[r2]||[]).includes(w));
- if(add.length){out[r2]=(out[r2]||[]).concat(add);x+=`；并入 output(${f[r2]})，得 output(${r2})={${out[r2]}}`}
- snap(x,{cur:r2,hl:[r,r2]})}}
-// ③ 匹配
-ph="C";let s=0;const found=[];
-snap("开始扫描：状态 0，文本指针在首字符",{cur:0});
-[...TXT].forEach((a,i)=>{
- while(g(s,a)===undefined){const nx=f[s];snap(`读 ${a}：g(${s},${a})=fail，失效转移 s=f(${s})=${nx}（文本指针不动）`,{cur:nx,ti:i,found:[...found],jump:[s,nx]});s=nx}
- const t=g(s,a);let m=`读 ${a}：g(${s},${a})=${t}，进入状态 ${t}，指针前进`;
- if(out[t]){out[t].forEach(w=>found.push(`${w}（结束于第 ${i+1} 位）`));m+=`；output(${t})={${out[t]}} → 匹配 ${out[t].join("、")}`}
- s=t;snap(m,{cur:t,ti:i,found:[...found],hl:[t,t]})});
-// 渲染
-const NS="http://www.w3.org/2000/svg",R=18;let k=0;
-function ln(a,b,sh){const[x1,y1]=pos[a],[x2,y2]=pos[b],d=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/d,uy=(y2-y1)/d;return[x1+ux*R,y1+uy*R,x2-ux*(R+(sh||0)),y2-uy*(R+(sh||0)),ux,uy]}
-function draw(){const c=steps[k];let h=`<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="currentColor"/></marker><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="#dc2626"/></marker></defs><g style="color:var(--fg)">`;
- c.edges.forEach(([a,b,l])=>{const[x1,y1,x2,y2,ux,uy]=ln(a,b);const on=c.hl&&c.hl[0]==a&&c.hl[1]==b;
-  h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?'#f59e0b':'currentColor'}" stroke-width="${on?3:1.5}" marker-end="url(#a)"/><text x="${(x1+x2)/2+uy*11}" y="${(y1+y2)/2-ux*11+5}" text-anchor="middle" font-size="15" fill="currentColor">${l}</text>`});
- if(c.loop)h+=`<path d="M38,104 C10,60 90,60 62,104" fill="none" stroke="currentColor" marker-end="url(#a)"/><text x="50" y="62" text-anchor="middle" font-size="13" fill="currentColor">¬{h,s}</text>`;
- for(const t in c.f){const to=c.f[t];if(to===0)continue;const[x1,y1,x2,y2]=ln(+t,to,4),mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1;
-  const on=(c.jump&&c.jump[0]==t&&c.jump[1]==to)||(c.ph=="B"&&c.cur==t);
-  h+=`<path d="M${x1},${y1} Q${mx+dy*.25},${my-dx*.25} ${x2},${y2}" fill="none" stroke="#dc2626" stroke-dasharray="5 3" stroke-width="${on?3:1.3}" opacity="${on?1:.4}" marker-end="url(#b)"/>`}
- c.nodes.forEach(v=>{const[x,y]=pos[v],o=c.out[v];
-  h+=(o?`<circle cx="${x}" cy="${y}" r="${R+4}" fill="none" stroke="#16a34a" stroke-width="2"/>`:"")+`<circle cx="${x}" cy="${y}" r="${R}" fill="${c.cur===v?'#f59e0b':'var(--node)'}" stroke="currentColor"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" fill="${c.cur===v?'#000':'currentColor'}">${v}</text>`+(o?`<text x="${x}" y="${y+38}" text-anchor="middle" font-size="12" fill="#16a34a">{${o}}</text>`:"")});
- s_.innerHTML=h+"</g>";
- ph_.textContent={A:"① 建 Trie，得到转向函数 g 与 output",B:"② BFS 按深度求失效函数 f，并合并 output",C:"③ 扫描文本：g 前进，fail 则按 f 回退"}[c.ph];
- d_.textContent=c.txt;c_.textContent=`${k+1} / ${steps.length}`;
- t_.innerHTML=c.ph=="C"?"文本："+[...TXT].map((ch,i)=>`<span class="${i==c.ti?'on':''}">${ch}</span>`).join("")+(c.found.length?"　已匹配："+c.found.join("；"):""):"";
- const ks=Object.keys(c.f);
- tb_.innerHTML=`<table><tr><th>状态 i</th>${ks.map(i=>`<td>${i}</td>`).join("")}</tr><tr><th>f(i)</th>${ks.map(i=>`<td>${c.f[i]}</td>`).join("")}</tr></table> `+
- `<table><tr><th>状态 i</th>${Object.keys(c.out).map(i=>`<td>${i}</td>`).join("")}</tr><tr><th>output(i)</th>${Object.values(c.out).map(v=>`<td>{${v}}</td>`).join("")}</tr></table>`}
-const s_=document.getElementById("s"),ph_=document.getElementById("ph"),d_=document.getElementById("d"),c_=document.getElementById("c"),t_=document.getElementById("t"),tb_=document.getElementById("tb");
-const go=x=>{k=Math.max(0,Math.min(steps.length-1,k+x));draw()};
-pv.onclick=()=>go(-1);nx.onclick=()=>go(1);rs.onclick=()=>{k=0;draw()};
-onkeydown=e=>{if(e.key=="ArrowRight")go(1);if(e.key=="ArrowLeft")go(-1)};draw();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let patterns=[],txt=[],steps=[],pos={},vbW=680,vbH=320,cur=0,rootChars=[];
+
+function layoutTrie(trans){
+  const slots={},children=u=>Object.values(trans[u]);
+  function calcSlots(u){const ch=children(u);if(!ch.length){slots[u]=1;return 1}slots[u]=ch.reduce((a,v)=>a+calcSlots(v),0);return slots[u]}
+  const totalSlots=calcSlots(0),depthOf={0:0},bfs=[0];let maxDepth=0;
+  while(bfs.length){const u=bfs.shift();for(const v of children(u)){depthOf[v]=depthOf[u]+1;maxDepth=Math.max(maxDepth,depthOf[v]);bfs.push(v)}}
+  const X0=62,Y0=58,DX=112,DY=totalSlots<=4?82:70,coords={};
+  function assign(u,yStart){
+    const ch=children(u),midY=yStart+(slots[u]*DY)/2;
+    coords[u]=[X0+depthOf[u]*DX,Y0+midY];
+    let yc=yStart;for(const v of ch){assign(v,yc);yc+=slots[v]*DY}
+  }
+  assign(0,0);
+  return{coords,w:Math.max(660,X0+maxDepth*DX+96),h:Math.max(300,Y0+totalSlots*DY+58)};
+}
+
+function buildAC(pats,txtChars){
+  const stepList=[],trans={0:{}},f={},out={};let n=0,ph='A';
+  const vis={nodes:[0],edges:[],loop:false};
+  const snap=(msg,extra={})=>stepList.push({msg,ph,nodes:[...vis.nodes],edges:vis.edges.map(e=>[...e]),loop:vis.loop,f:{...f},out:JSON.parse(JSON.stringify(out)),ti:-1,hits:[],hitEndAt:[],...extra});
+
+  pats.forEach(p=>{
+    const pChars=Array.from(p);let s=0;
+    snap(`插入模式串 <code>${esc(p)}</code>，从根状态 <code>0</code> 出发`,{cur:0});
+    for(const a of pChars){
+      const e=trans[s][a];
+      if(e!==undefined){snap(`已有转移 <code>g(${s},"${esc(a)}")=${e}</code>，复用边 ${s}→${e}`,{cur:e,hl:[s,e]});s=e}
+      else{const t=++n;trans[s][a]=t;trans[t]={};vis.nodes.push(t);vis.edges.push([s,t,a]);snap(`新建状态 <code>${t}</code>，添加转向边 <code>${s} → ${t}</code>（字符 <code>${esc(a)}</code>）`,{cur:t,hl:[s,t]});s=t}
+    }
+    out[s]=out[s]||[];if(!out[s].includes(p))out[s].push(p);
+    snap(`<span class="gd">模式终点 ✓</span>：状态 <code>${s}</code> 对应的基础输出 <code>output(${s})={${out[s].map(esc).join(', ')}}</code>`,{cur:s,isHit:true});
+  });
+
+  vis.loop=true;const rootEdges=Object.keys(trans[0]);
+  snap(`根状态 <code>0</code> 补全自环 <code>¬{${rootEdges.map(esc).join(',')}}</code>：保证任意未命中首字符都在状态 0 原地消化（永不 fail）`,{cur:0});
+
+  ph='B';const g=(s,a)=>trans[s][a]!==undefined?trans[s][a]:(s===0?0:undefined);
+  const q=[],depth1=[];
+  for(const a in trans[0]){const ch=trans[0][a];f[ch]=0;q.push(ch);depth1.push(ch)}
+  snap(`深度 1 状态 <code>[${depth1.join(', ')}]</code> 的真后缀为空：直接设 <code>f(i)=0</code>`,{cur:depth1[0]??0});
+
+  while(q.length){
+    const r=q.shift();
+    for(const a in trans[r]){
+      const r2=trans[r][a];q.push(r2);let st=f[r];
+      const trace=[`<code>g(${r},"${esc(a)}")=${r2}</code>，先沿父节点失效链取 <code>state=f(${r})=${st}</code>`];
+      while(g(st,a)===undefined){const nx=f[st];trace.push(`<code>g(${st},"${esc(a)}")=fail</code> → 回退 <code>f(${st})=${nx}</code>`);st=nx}
+      f[r2]=g(st,a);trace.push(`得到 <b><code>f(${r2})=g(${st},"${esc(a)}")=${f[r2]}</code></b>`);
+      const add=(out[f[r2]]||[]).filter(w=>!(out[r2]||[]).includes(w));
+      if(add.length){out[r2]=(out[r2]||[]).concat(add);trace.push(`<span class="gd">合并输出</span>：并入 <code>output(${f[r2]})</code> 得 <code>output(${r2})={${out[r2].map(esc).join(', ')}}</code>`)}
+      snap(trace.join('；'),{cur:r2,hl:[r,r2],tblF:r2});
+    }
+  }
+
+  ph='C';let s=0;const hits=[],hitEndAt=new Set();
+  snap(`开始扫描文本（长度 ${txtChars.length}）：从状态 <code>0</code> 出发`,{cur:0});
+  txtChars.forEach((a,i)=>{
+    while(g(s,a)===undefined){
+      const nx=f[s];
+      snap(`<span class="bd">失配回退</span>：读 <code>TXT[${i}]="${esc(a)}"</code> 时 <code>g(${s},"${esc(a)}")=fail</code>，沿失效指针跳转 <b><code>s=f(${s})=${nx}</code></b>（文本指针不动）`,{cur:nx,ti:i,hits:[...hits],hitEndAt:[...hitEndAt],jump:[s,nx],tblF:s,isFail:true});
+      s=nx;
+    }
+    const t=g(s,a);let msg=`读 <code>TXT[${i}]="${esc(a)}"</code>：转向 <code>g(${s},"${esc(a)}")=<b>${t}</b></code>，进入状态 <code>${t}</code>`,isHit=false;
+    if(out[t]&&out[t].length){isHit=true;hitEndAt.add(i);out[t].forEach(w=>{const wl=Array.from(w).length;hits.push(`${w}@${i-wl+1}..${i}`)});msg+=`；<span class="gd"><b>命中 output(${t})={${out[t].map(esc).join(', ')}} ✓</b></span>`}
+    s=t;snap(msg,{cur:t,ti:i,hits:[...hits],hitEndAt:[...hitEndAt],hl:[undefined,t],isHit});
+  });
+
+  snap(`<span class="gd"><b>扫描完成 ✓</b></span>：共发现 <b>${hits.length}</b> 处匹配（${hits.length?hits.map(esc).join('、'):'无'}）`,{cur:s,ti:txtChars.length-1,hits:[...hits],hitEndAt:[...hitEndAt],isHit:hits.length>0});
+  return{stepList,layout:layoutTrie(trans),rootChars:rootEdges};
+}
+
+function linePts(a,b,r,pad=0){
+  const[x1,y1]=pos[a],[x2,y2]=pos[b],d=Math.hypot(x2-x1,y2-y1)||1,ux=(x2-x1)/d,uy=(y2-y1)/d;
+  return[x1+ux*r,y1+uy*r,x2-ux*(r+pad),y2-uy*(r+pad),ux,uy];
+}
+
+function render(){
+  const c=steps[cur],sv=$('sv'),R=19;
+  sv.setAttribute('viewBox',`0 0 ${vbW} ${vbH}`);sv.style.minWidth=vbW+'px';
+  let h=`<defs><marker id="at" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--ts)"/></marker><marker id="ato" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--bm-ac)"/></marker><marker id="af" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--badb)"/></marker></defs>`;
+
+  for(const t in c.f){
+    const to=c.f[t];if(to===0||+t===to)continue;
+    const[x1,y1,x2,y2]=linePts(+t,to,R,3),mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1;
+    const on=(c.jump&&c.jump[0]==t&&c.jump[1]==to)||(c.ph==='B'&&c.cur==t);
+    h+=`<path d="M${x1},${y1} Q${mx+dy*.25},${my-dx*.25} ${x2},${y2}" fill="none" stroke="var(--badb)" stroke-dasharray="5 3" stroke-width="${on?2.6:1.3}" opacity="${on?1:.45}" marker-end="url(#af)"/>`;
+  }
+  c.edges.forEach(([a,b,l])=>{
+    const[x1,y1,x2,y2,ux,uy]=linePts(a,b,R,2),on=c.hl&&c.hl[0]==a&&c.hl[1]==b;
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?'var(--bm-ac)':'var(--ts)'}" stroke-width="${on?2.8:1.6}" marker-end="url(#${on?'ato':'at'})"/>`;
+    h+=`<text x="${(x1+x2)/2+uy*11}" y="${(y1+y2)/2-ux*11+4}" text-anchor="middle" font-size="14" font-family="ui-monospace,Consolas,monospace" font-weight="700" fill="${on?'var(--bm-ac)':'var(--fg)'}">${esc(l)}</text>`;
+  });
+  if(c.loop&&pos[0]){
+    const[rx,ry]=pos[0];
+    h+=`<path d="M${rx-10},${ry-17} C${rx-36},${ry-56} ${rx+36},${ry-56} ${rx+10},${ry-17}" fill="none" stroke="var(--ts)" stroke-width="1.4" marker-end="url(#at)"/>`;
+    h+=`<text x="${rx}" y="${ry-50}" text-anchor="middle" font-size="12" font-family="ui-monospace,Consolas,monospace" fill="var(--mut)">¬{${rootChars.map(esc).join(',')}}</text>`;
+  }
+  c.nodes.forEach(v=>{
+    const[x,y]=pos[v],o=c.out[v],isCur=c.cur===v;
+    const fill=isCur?'var(--hl)':o?'var(--ok)':'var(--pat)',stroke=isCur?'var(--hlb)':o?'var(--okb)':'var(--patb)',fg=isCur?'var(--hl-fg)':'var(--fg)';
+    if(o)h+=`<circle cx="${x}" cy="${y}" r="${R+4.5}" fill="none" stroke="var(--okb)" stroke-width="2"/>`;
+    h+=`<circle cx="${x}" cy="${y}" r="${R}" fill="${fill}" stroke="${stroke}" stroke-width="${isCur?2.4:1.7}"/>`;
+    h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14.5" font-family="ui-monospace,Consolas,monospace" font-weight="700" fill="${fg}">${v}</text>`;
+    if(o)h+=`<text x="${x}" y="${y+R+18}" text-anchor="middle" font-size="11.5" font-family="ui-monospace,Consolas,monospace" font-weight="600" fill="var(--okb)">{${o.map(esc).join(',')}}</text>`;
+  });
+  sv.innerHTML=h;
+
+  document.querySelectorAll('.pill[data-ph]').forEach(el=>el.classList.toggle('is-on',el.dataset.ph===c.ph));
+  const msgEl=$('msg');msgEl.innerHTML=c.msg;msgEl.className=c.isFail?'fail-step':c.isHit?'hit-step':'';
+  $('step-count').textContent=`步骤 ${cur+1} / ${steps.length}`+(c.hits.length?` · 已匹配 ${c.hits.length} 处`:'');
+
+  const hitSet=new Set(c.hitEndAt||[]);
+  $('tape').innerHTML=c.ph==='C'?'<span style="font-size:12.5px;color:var(--mut);margin-right:4px;">文本扫描：</span>'+txt.map((ch,idx)=>`<span class="cell-t ${idx===c.ti?'is-cur':hitSet.has(idx)?'is-hit':''}">${ch===' '?'␣':esc(ch)}<small>${idx}</small></span>`).join(''):'';
+
+  const fKeys=Object.keys(c.f);
+  $('tbl-f').innerHTML=fKeys.length?`<table><tr><th>状态 i</th>${fKeys.map(i=>`<th class="${+i===c.tblF?'h':''}">${i}</th>`).join('')}</tr><tr><th>f(i)</th>${fKeys.map(i=>`<td class="${+i===c.tblF?'h':''}">${c.f[i]}</td>`).join('')}</tr></table>`:'';
+  const oKeys=Object.keys(c.out);
+  $('tbl-out').innerHTML=oKeys.length?`<table><tr><th>终态 i</th>${oKeys.map(i=>`<th>${i}</th>`).join('')}</tr><tr><th>output(i)</th>${oKeys.map(i=>`<td class="${c.cur==i&&c.isHit?'out-hi':''}">{${c.out[i].map(esc).join(', ')}}</td>`).join('')}</tr></table>`:'';
+
+  $('pv').disabled=cur===0;$('nx').disabled=cur===steps.length-1;$('next-ph').disabled=cur===steps.length-1;
+}
+
+function load(){
+  const rawP=$('inP').value,rawT=$('inT').value;$('err').textContent='';
+  const parsed=[...new Set(rawP.split(/[,，\s]+/).map(s=>s.trim()).filter(Boolean))],txtChars=Array.from(rawT);
+  if(!parsed.length){$('err').textContent='请至少输入 1 个模式串';return}
+  if(!txtChars.length){$('err').textContent='请输入待扫描文本 TXT';return}
+  if(parsed.length>10||parsed.reduce((a,s)=>a+Array.from(s).length,0)>40){$('err').textContent='建议 ≤ 10 个模式串且总字符数 ≤ 40';return}
+  patterns=parsed;txt=txtChars;
+  $('title').textContent=`AC 自动机演示：模式集 {${patterns.join(', ')}} · 文本 "${rawT}"`;
+  const built=buildAC(patterns,txt);steps=built.stepList;pos=built.layout.coords;vbW=built.layout.w;vbH=built.layout.h;rootChars=built.rootChars;cur=0;render();
+}
+
+const go=d=>{cur=Math.max(0,Math.min(steps.length-1,cur+d));render()};
+$('sv').onclick=()=>go(1);$('nx').onclick=()=>go(1);$('pv').onclick=()=>go(-1);$('rs').onclick=()=>{cur=0;render()};
+$('next-ph').onclick=()=>{const nowPh=steps[cur].ph,ni=steps.findIndex((s,i)=>i>cur&&s.ph!==nowPh);cur=ni>=0?ni:steps.length-1;render()};
+$('load').onclick=load;
+['inP','inT'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load()}));
+addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;if(e.key==='ArrowRight'){e.preventDefault();go(1)}if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}});
+load();
 </script></body></html>

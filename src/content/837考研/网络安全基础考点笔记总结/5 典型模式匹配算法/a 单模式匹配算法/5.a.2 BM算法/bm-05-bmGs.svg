@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1022" width="720" height="1022" role="img">
+  <title>bmGs 数组的构造与位移公式</title>
+  <desc>以模式串 P=ABCABDAB（m=8）为例，展示 bmGs 好后缀表的逐位手算过程、查表结果，以及规则 1 与规则 2 在几何上统一为「末位下标 (m-1) 减去对齐子串末位下标」的含义。</desc>
+  <g font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif">
+    <!-- ① 逐位计算 bmGs[j] -->
+    <text x="8" y="24" font-size="16" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">① 逐位计算 bmGs[j]（以 P = ABCABDAB，m = 8 为例）</text>
+    <text x="8" y="46" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">好后缀 GS = P[j+1..m−1]；按「空 → 规则 1（强重现）→ 规则 2（前缀）→ 规则 3」判定</text>
+
+    <text x="54" y="77" text-anchor="end" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">下标 j</text>
+    <text x="54" y="114" text-anchor="end" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">模式 P</text>
+
+    <rect x="68" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="91" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">0</text>
+    <text x="91" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">A</text>
+    <rect x="114" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="137" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">1</text>
+    <text x="137" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">B</text>
+    <rect x="160" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="183" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">2</text>
+    <text x="183" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">C</text>
+    <rect x="206" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="229" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">3</text>
+    <text x="229" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">A</text>
+    <rect x="252" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="275" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">4</text>
+    <text x="275" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">B</text>
+    <rect x="298" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="321" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">5</text>
+    <text x="321" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">D</text>
+    <rect x="344" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="367" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">6</text>
+    <text x="367" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">A</text>
+    <rect x="390" y="88" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="413" y="77" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">7</text>
+    <text x="413" y="114" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">B</text>
+    <text x="452" y="114" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">m = 8，末位下标 m−1 = 7</text>
+
+    <!-- 5 calculation rows (height=40) -->
+    <text x="8" y="172" font-size="15" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">j=7 (B)</text>
+    <text x="76" y="172" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">GS = 空</text>
+    <rect x="166" y="146" width="84" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="208" y="172" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">空后缀</text>
+    <text x="266" y="172" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">无好后缀，固定右移 1</text>
+    <rect x="664" y="146" width="48" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="688" y="172" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">1</text>
+
+    <text x="8" y="218" font-size="15" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">j=6 (A)</text>
+    <text x="76" y="218" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">GS = B</text>
+    <rect x="166" y="192" width="84" height="40" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="208" y="218" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b">规则 3</text>
+    <text x="266" y="218" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">P[1]、P[4] 左邻皆 A（=P[6] 排除），无前缀</text>
+    <rect x="664" y="192" width="48" height="40" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="688" y="218" text-anchor="middle" font-size="16" font-weight="600" fill="#991b1b">8</text>
+
+    <text x="8" y="264" font-size="15" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">j=5 (D)</text>
+    <text x="76" y="264" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">GS = AB</text>
+    <rect x="166" y="238" width="84" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="208" y="264" text-anchor="middle" font-size="15" font-weight="600" fill="#92400e">规则 1</text>
+    <text x="266" y="264" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">重现 P[3..4]（左邻 C≠D ✓），7 − 4</text>
+    <rect x="664" y="238" width="48" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="688" y="264" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">3</text>
+
+    <text x="8" y="310" font-size="15" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">j=4 (B)</text>
+    <text x="76" y="310" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">GS = DAB</text>
+    <rect x="166" y="284" width="84" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="208" y="310" text-anchor="middle" font-size="15" font-weight="600" fill="#115e59">规则 2</text>
+    <text x="266" y="310" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">后缀 AB = 前缀 P[0..1]（L=2，末位 1），7 − 1</text>
+    <rect x="664" y="284" width="48" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="688" y="310" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">6</text>
+
+    <text x="8" y="356" font-size="15" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">j=0..3</text>
+    <text x="76" y="356" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">GS = …AB</text>
+    <rect x="166" y="330" width="84" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="208" y="356" text-anchor="middle" font-size="15" font-weight="600" fill="#115e59">规则 2</text>
+    <text x="266" y="356" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">同理，均无重现且仅前缀 P[0..1]（L=2）匹配</text>
+    <rect x="664" y="330" width="48" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="688" y="356" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">6</text>
+
+    <!-- ② 得到 bmGs 表 (height=40) -->
+    <text x="8" y="414" font-size="16" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">② 得到 bmGs 表（直接存失配时模式串要右移的距离）</text>
+
+    <rect x="8" y="430" width="96" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="56" y="456" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">下标 j</text>
+    <rect x="8" y="470" width="96" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="56" y="496" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">P[j]</text>
+    <rect x="8" y="510" width="96" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="56" y="536" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">bmGs</text>
+
+    <rect x="104" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="142" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">0</text>
+    <rect x="104" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="142" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">A</text>
+    <rect x="104" y="510" width="76" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="142" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">6</text>
+
+    <rect x="180" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="218" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">1</text>
+    <rect x="180" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="218" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">B</text>
+    <rect x="180" y="510" width="76" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="218" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">6</text>
+
+    <rect x="256" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="294" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">2</text>
+    <rect x="256" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="294" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">C</text>
+    <rect x="256" y="510" width="76" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="294" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">6</text>
+
+    <rect x="332" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="370" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">3</text>
+    <rect x="332" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="370" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">A</text>
+    <rect x="332" y="510" width="76" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="370" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">6</text>
+
+    <rect x="408" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="446" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">4</text>
+    <rect x="408" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="446" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">B</text>
+    <rect x="408" y="510" width="76" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="446" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">6</text>
+
+    <rect x="484" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="522" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">5</text>
+    <rect x="484" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="522" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">D</text>
+    <rect x="484" y="510" width="76" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="522" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">3</text>
+
+    <rect x="560" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="598" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">6</text>
+    <rect x="560" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="598" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">A</text>
+    <rect x="560" y="510" width="76" height="40" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="598" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#991b1b">8</text>
+
+    <rect x="636" y="430" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="674" y="456" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">7</text>
+    <rect x="636" y="470" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="674" y="496" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">B</text>
+    <rect x="636" y="510" width="76" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="674" y="536" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2937">1</text>
+
+    <!-- ③ 几何统一：规则 1 与规则 2 都是末位下标之差 -->
+    <text x="8" y="594" font-size="16" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">③ 几何统一：规则 1 与规则 2 都是「末位下标之差」</text>
+    <text x="8" y="616" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">将对齐子串的末位下标右移至模式串末位 m−1，所需步数 = (m−1) − 对齐末位下标</text>
+
+    <!-- 规则 1 示例 -->
+    <text x="8" y="648" font-size="15" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">规则 1（j=5 失配，GS = AB）：重现 P[3..4] 末位 i = 4</text>
+    <text x="91" y="672" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">0</text>
+    <text x="137" y="672" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">1</text>
+    <text x="183" y="672" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">2</text>
+    <text x="229" y="672" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">3</text>
+    <text x="275" y="672" text-anchor="middle" font-size="15" font-weight="600" fill="#92400e" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">4</text>
+    <text x="321" y="672" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">5</text>
+    <text x="367" y="672" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">6</text>
+    <text x="413" y="672" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">7</text>
+
+    <text x="54" y="710" text-anchor="end" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">模式 P</text>
+    <rect x="68" y="684" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="91" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">A</text>
+    <rect x="114" y="684" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="137" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">B</text>
+    <rect x="160" y="684" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="183" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">C</text>
+    <rect x="206" y="684" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="229" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">A</text>
+    <rect x="252" y="684" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="275" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">B</text>
+    <rect x="298" y="684" width="46" height="40" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="321" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#991b1b">D</text>
+    <rect x="344" y="684" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="367" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">A</text>
+    <rect x="390" y="684" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="413" y="710" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">B</text>
+
+    <path d="M298 732 V740 H436 V732" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="454" y="742" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">(m−1) − i = 7 − 4 = 3</text>
+
+    <text x="192" y="782" text-anchor="end" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">移动后</text>
+    <rect x="206" y="756" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="229" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">A</text>
+    <rect x="252" y="756" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="275" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">B</text>
+    <rect x="298" y="756" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="321" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">C</text>
+    <rect x="344" y="756" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="367" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">A</text>
+    <rect x="390" y="756" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="413" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">B</text>
+    <rect x="436" y="756" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="459" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">D</text>
+    <rect x="482" y="756" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="505" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">A</text>
+    <rect x="528" y="756" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="551" y="782" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">B</text>
+    <text x="590" y="782" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">右移 3 位对齐</text>
+
+    <!-- 规则 2 示例 -->
+    <text x="8" y="830" font-size="15" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">规则 2（j=4 失配，GS = DAB）：前缀 P[0..1] 长度 L=2，末位下标 L−1 = 1</text>
+    <text x="91" y="854" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">0</text>
+    <text x="137" y="854" text-anchor="middle" font-size="15" font-weight="600" fill="#92400e" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">1</text>
+    <text x="183" y="854" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">2</text>
+    <text x="229" y="854" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">3</text>
+    <text x="275" y="854" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">4</text>
+    <text x="321" y="854" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">5</text>
+    <text x="367" y="854" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">6</text>
+    <text x="413" y="854" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">7</text>
+
+    <text x="54" y="892" text-anchor="end" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">模式 P</text>
+    <rect x="68" y="866" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="91" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">A</text>
+    <rect x="114" y="866" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="137" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">B</text>
+    <rect x="160" y="866" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="183" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">C</text>
+    <rect x="206" y="866" width="46" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="229" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#1e40af">A</text>
+    <rect x="252" y="866" width="46" height="40" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="275" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#991b1b">B</text>
+    <rect x="298" y="866" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="321" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">D</text>
+    <rect x="344" y="866" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="367" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">A</text>
+    <rect x="390" y="866" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="413" y="892" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">B</text>
+
+    <path d="M160 914 V922 H436 V914" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="454" y="924" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">(m−1) − (L−1) = 7 − 1 = 6</text>
+
+    <text x="330" y="964" text-anchor="end" font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">移动后（右移 6 位对齐）</text>
+    <rect x="344" y="938" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="367" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">A</text>
+    <rect x="390" y="938" width="46" height="40" rx="4" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="413" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#115e59">B</text>
+    <rect x="436" y="938" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="459" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">C</text>
+    <rect x="482" y="938" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="505" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">A</text>
+    <rect x="528" y="938" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="551" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">B</text>
+    <rect x="574" y="938" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="597" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">D</text>
+    <rect x="620" y="938" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="643" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">A</text>
+    <rect x="666" y="938" width="46" height="40" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="689" y="964" text-anchor="middle" font-size="16" font-weight="600" fill="#92400e">B</text>
+
+    <text x="8" y="1010" font-size="15" font-weight="400" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="3" stroke-linejoin="round">统一本质：bmGs[j] = 末位下标 (m−1) − 对齐末位下标（规则 2 即 (m−1)−(L−1) = m−L）</text>
+  </g>
+</svg>

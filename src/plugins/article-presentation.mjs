@@ -40,41 +40,83 @@ const demos = {
 
 function embeddedDocument(slug, demo) {
   const original = readFileSync(new URL(patternRoot + demo.file, import.meta.url), 'utf8');
+  const tokens = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
-  const light = css.match(/:root \{([\s\S]*?)\n\}/)[1];
-  const dark = css.match(/:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/)[1];
+  const light = `${tokens.match(/:root \{([\s\S]*?)\n\}/)[1]}\n${css.match(/:root \{([\s\S]*?)\n\}/)[1]}`;
+  const dark = `${tokens.match(/:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/)[1]}\n${css.match(/:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/)[1]}`;
   const key = createHash('sha256').update(slug + original).digest('hex').slice(0, 24);
   let source = original;
   if (slug === 'kmp-algorithm') {
     source = source.replace(/<style>[\s\S]*?<\/style>/, `<style>
-:root {${light}}
-@media(prefers-color-scheme:dark) { :root:not([data-theme]) {${dark}} }
-:root[data-theme="light"] {${light}}
-:root[data-theme="dark"] {${dark}}
+:root {${light}
+  --bm-ok: #bbf7d0; --bm-okb: #16a34a;
+  --bm-m: #dcfce7; --bm-mb: #22c55e;
+  --bm-bad: #fecaca; --bm-badb: #dc2626;
+  --bm-pat: #dbeafe; --bm-patb: #60a5fa;
+  --bm-hl: #fde68a; --bm-hl-fg: #111827;
+  --bm-ac: #2563eb; --bm-btn: #2563eb; --bm-btn-fg: #ffffff;
+}
+@media(prefers-color-scheme:dark) { :root:not([data-theme]) {${dark}
+  --bm-ok: #14532d; --bm-okb: #4ade80;
+  --bm-m: rgba(20, 83, 45, 0.55); --bm-mb: #22c55e;
+  --bm-bad: #7f1d1d; --bm-badb: #f87171;
+  --bm-pat: #1e3a8a; --bm-patb: #60a5fa;
+  --bm-hl: #78350f; --bm-hl-fg: #fef3c7;
+  --bm-ac: #60a5fa; --bm-btn: #3b82f6; --bm-btn-fg: #ffffff;
+} }
+:root[data-theme="light"] {${light}
+  --bm-ok: #bbf7d0; --bm-okb: #16a34a;
+  --bm-m: #dcfce7; --bm-mb: #22c55e;
+  --bm-bad: #fecaca; --bm-badb: #dc2626;
+  --bm-pat: #dbeafe; --bm-patb: #60a5fa;
+  --bm-hl: #fde68a; --bm-hl-fg: #111827;
+  --bm-ac: #2563eb; --bm-btn: #2563eb; --bm-btn-fg: #ffffff;
+}
+:root[data-theme="dark"] {${dark}
+  --bm-ok: #14532d; --bm-okb: #4ade80;
+  --bm-m: rgba(20, 83, 45, 0.55); --bm-mb: #22c55e;
+  --bm-bad: #7f1d1d; --bm-badb: #f87171;
+  --bm-pat: #1e3a8a; --bm-patb: #60a5fa;
+  --bm-hl: #78350f; --bm-hl-fg: #fef3c7;
+  --bm-ac: #60a5fa; --bm-btn: #3b82f6; --bm-btn-fg: #ffffff;
+}
 * { box-sizing:border-box; transition:none !important; }
 body { margin:0; padding:16px; max-width:none; background:var(--surface); color:var(--text); font:14px/1.7 var(--sans); }
 h1 { font-size:1.1rem; } .sub,.st { color:var(--text-muted); }
-.diagram,.next-table { max-width:100%; overflow-x:auto; }
+.diagram { max-width:100%; overflow-x:auto; padding:6px; border:1px solid var(--border); border-radius:10px; background:var(--surface-soft); }
+.next-table { max-width:100%; overflow-x:auto; }
 svg { display:block; min-width:740px; width:100%; height:auto; cursor:pointer; }
-svg text { fill:var(--text); font:16px var(--mono); text-anchor:middle; dominant-baseline:central; }
+svg text { fill:var(--text); font:700 16px var(--mono); text-anchor:middle; dominant-baseline:central; }
 .c { stroke:var(--border-strong); stroke-width:1.5; fill:var(--surface-raised); }
-.m,.t { fill:var(--surface-soft); } .ok { fill:var(--accent-soft); stroke:var(--accent); stroke-width:2; }
-.bad { fill:var(--surface-soft); stroke:var(--text); stroke-dasharray:4 2; stroke-width:2; }
-.ix { fill:var(--text-muted); font-size:11px; } .lb,.p { font-weight:bold; } .p { fill:var(--accent); font-size:14px; }
-.bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
-button { min-height:40px; padding:5px 12px; border:1px solid var(--border-strong); border-radius:var(--radius-small); background:var(--surface-raised); color:var(--link); font:inherit; cursor:pointer; }
-button:hover { background:var(--accent-soft); } button:disabled { color:var(--text-muted); cursor:default; }
+.t { fill:var(--bm-pat); stroke:var(--bm-patb); }
+.m { fill:var(--bm-m); stroke:var(--bm-mb); }
+.ok { fill:var(--bm-ok); stroke:var(--bm-okb); stroke-width:2; }
+.bad { fill:var(--bm-bad); stroke:var(--bm-badb); stroke-width:2; }
+.ix { fill:var(--text-muted); font-size:11px; font-weight:400; } .lb { fill:var(--text); font-weight:700; } .p { fill:var(--bm-ac); font-size:14px; font-weight:700; }
+.bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
+label { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text-muted); max-width:100%; }
+input,select,button { max-width:100%; min-height:38px; padding:5px 10px; border:1px solid var(--border-strong); border-radius:var(--radius-small); background:var(--surface-raised); color:var(--text); font:inherit; }
+input { min-width:0; font-family:var(--mono); }
+button { padding:5px 14px; cursor:pointer; }
+button:hover:not(:disabled) { background:var(--row-hover); } button:disabled { opacity:.45; color:var(--text-muted); cursor:default; }
+button.p { background:var(--bm-btn); color:var(--bm-btn-fg); border-color:var(--bm-btn); font-weight:600; }
+button.p:hover:not(:disabled) { filter:brightness(1.06); background:var(--bm-btn); }
+.err { color:var(--bm-badb); font-size:13px; font-weight:600; }
 :focus-visible { outline:none; }
-#msg { min-height:90px; padding:10px 12px; border-left:2px solid var(--accent); background:var(--accent-soft); }
+#msg { min-height:80px; padding:10px 14px; border-left:4px solid var(--bm-ac); border-radius:0 8px 8px 0; background:var(--surface-soft); line-height:1.65; }
+#msg code { background:var(--surface-raised); border:1px solid var(--border); padding:1px 5px; border-radius:4px; font-family:var(--mono); }
+#msg .gd { color:var(--bm-okb); font-weight:700; }
+#msg .bd { color:var(--bm-badb); font-weight:700; }
+#msg.bad { border-left-color:var(--bm-badb); }
+#msg.done { border-left-color:var(--bm-okb); }
 table { border-collapse:collapse; margin-top:12px; font:14px var(--mono); } td { padding:6px 12px; border:1px solid var(--border); text-align:center; }
-td.h { background:var(--accent-soft); font-weight:bold; } td.l { background:var(--surface-soft); }
+td.h { background:var(--bm-hl); color:var(--bm-hl-fg); font-weight:700; } td.l { background:var(--surface-soft); font-weight:600; }
 </style>`)
       .replace('<svg id="sv"', '<div class="diagram"><svg role="img" aria-label="KMP 当前匹配状态" id="sv"')
       .replace('</svg>', '</svg></div>')
       .replace('<table id="tb"></table>', '<div class="next-table"><table aria-label="模式串的 next 数组" id="tb"></table></div>')
       .replace('<div id="msg">', '<div id="msg" role="status" aria-live="polite">')
-      .replaceAll('stroke="#c01c28"', 'stroke="var(--accent)"')
-      .replace("if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1)", "if(e.key=='ArrowRight'){e.preventDefault();go(1)}if(e.key=='ArrowLeft'){e.preventDefault();go(-1)}");
+      .replaceAll('stroke="#c01c28"', 'stroke="var(--bm-ac)"');
   } else {
     const themeStyle = `<style>
 :root {${light}}

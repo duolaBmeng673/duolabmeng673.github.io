@@ -683,6 +683,7 @@ test('SVG diagrams carry data-svg-diagram dynamically and dark filter targets el
   const kmpHtml = read('dist/study-notes/837/kmp-algorithm/index.html');
   const kmpTables = kmpHtml.match(/<table\b[\s\S]*?<\/table>/gi) ?? [];
   assert.ok(kmpTables.length > 0 && kmpTables.every((table) => !table.includes('kmp_vs_bf')), 'KMP diagram must render outside the comparison table');
+  assert.ok(kmpHtml.includes('--bg-elev:') && kmpHtml.includes('--surface-raised:'), 'KMP embedded demo srcdoc must include base tokens and surface aliases');
 });
 
 test('built site HTML, search index, RSS, and sitemap contain no forbidden terms from config', () => {

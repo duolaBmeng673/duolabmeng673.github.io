@@ -11,56 +11,118 @@ svg text{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-serif;text-a
 .mv{transition:transform .45s ease}
 .bar{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
 button{padding:6px 14px;border:1px solid #888;border-radius:6px;background:#f5f5f5;cursor:pointer;font-size:14px}
+button.p{background:#2563eb;color:#fff;border-color:#2563eb}
+input,select{padding:5px 10px;border:1px solid #888;border-radius:6px;background:#fff;font-size:14px;font-family:monospace}
+label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#555}
+.err{font-size:13px;color:#dc2626}
 button:disabled{opacity:.4;cursor:default}.st{font-size:14px;color:#555}
 #msg{border-left:4px solid #1a5fb4;background:#f3f7fd;padding:8px 12px;font-size:15px;line-height:1.6;min-height:48px}
 #msg.bad{border-color:#c01c28;background:#fdf3f3}#msg.done{border-color:#2e8b3d;background:#f1faf2}
 table{border-collapse:collapse;margin-top:12px;font-family:monospace}td{border:1px solid #9bb;padding:5px 14px;text-align:center}
 td.h{background:#fff3b0;font-weight:bold}td.l{background:#e9eef7}
 </style></head><body>
-<h1>KMP 手动演算：S = acabaabaabcacaabc，T = abaabc</h1>
-<div class="sub">点击图形、点「下一步」或按 → 键前进；← 键后退。</div>
+<h1 id="hd">KMP 手动演算：S = acabaabaabcacaabc，T = abaabc</h1>
+<div class="sub">支持自定义输入主串 S / 模式串 T 辅助验算；点击图形、点「下一步」或按 → / ← 键步进。</div>
+<div class="bar"><label>主串 S <input id="inS" size="24"></label><label>模式串 T <input id="inT" size="12"></label><select id="pre" aria-label="预设示例"></select><button id="load" class="p">载入</button><span id="err" class="err" role="alert"></span></div>
 <svg id="sv" viewBox="0 0 740 240"></svg>
-<div class="bar"><button id="pv">上一步</button><button id="nx">下一步</button><button id="rs">重置</button><span class="st" id="st"></span></div>
+<div class="bar"><button id="pv">上一步</button><button id="nx" class="p">下一步</button><button id="rs">重置</button><span class="st" id="st"></span></div>
 <div id="msg"></div>
 <table id="tb"></table>
 <script>
-const S="acabaabaabcacaabc",T="abaabc",n=S.length,m=T.length,W=40,X0=50;
-const next=[-1];for(let j=0,k=-1;j<m-1;){if(k<0||T[j]==T[k]){j++;k++;next[j]=k}else k=next[k]}
-// 预先模拟 KMP，记录每一步
-const st=[];let i=0,j=0,trial=1;
-while(j<m){
-  if(S[i]==T[j]){st.push({i,j,ph:'ok',trial,msg:`S[${i}]=<b>${S[i]}</b> 与 T[${j}]=<b>${T[j]}</b> 相等：匹配成功，i++，j++`});i++;j++}
-  else{const nj=next[j];
-    st.push({i,j,ph:'bad',trial,msg:nj<0?`S[${i}]=<b>${S[i]}</b> ≠ T[${j}]=<b>${T[j]}</b>，失配。next[${j}]=-1：模式串滑出当前位置，<b>i++，j=0</b>`
-      :`S[${i}]=<b>${S[i]}</b> ≠ T[${j}]=<b>${T[j]}</b>，失配。j=next[${j}]=<b>${nj}</b>，<b>i 不动</b>，模式串右滑 ${j-nj} 位`});
-    if(nj<0){i++;j=0}else j=nj;trial++}
+const W=40,X0=50,$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRE=[
+  ['默认示例：acabaabaabcacaabc / abaabc','acabaabaabcacaabc','abaabc'],
+  ['失配示例：abaabaabc / abaabc','abaabaabc','abaabc'],
+  ['408 常见：ababcabcacbab / abcac','ababcabcacbab','abcac'],
+  ['笔记例题：ABCDABD','BBC ABCDAB ABCDABCDABDE','ABCDABD']
+];
+$('pre').innerHTML=PRE.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+let S=[],T=[],n=0,m=0,next=[],st=[],cur=0,cmpTotal=0;
+function build(srcS,srcT){
+  S=Array.from(srcS);T=Array.from(srcT);n=S.length;m=T.length;
+  next=[-1];
+  for(let j=0,k=-1;j<m;){if(k<0||T[j]===T[k]){j++;k++;next[j]=k}else k=next[k]}
+  st=[];let i=0,j=0,trial=1,cmp=0;const hits=[];
+  while(i<n){
+    cmp++;
+    if(S[i]===T[j]){
+      st.push({i,j,off:i-j,ph:'ok',trial,cmp,hits:[...hits],msg:`S[${i}]=<b>${esc(S[i])}</b> 与 T[${j}]=<b>${esc(T[j])}</b>：<span class="gd">相等 ✓</span>（匹配成功，<b>i++，j++</b>）`});
+      i++;j++;
+      if(j===m){
+        const start=i-m,nm=next[m],sh=m-nm;
+        hits.push(start);
+        st.push({i:i-1,j:m,tblJ:m,off:start,ph:'done',trial,cmp,hits:[...hits],msg:`<span class="gd"><b>找到第 ${hits.length} 处匹配 ✓</b></span>：起始下标 <code>${start}</code>，即 S[${start}..${i-1}]="${esc(T.join(''))}"。<br>继续向后/重叠匹配：查 <code>next[${m}]=${nm}</code> → <b>右移 = m − next[${m}] = ${m} − ${nm} = ${sh} 位</b>（<code>i=${i}</code> 不动，<code>j</code> 回退到 <b>${nm}</b>）`});
+        j=nm;trial++;
+      }
+    }else{
+      const nj=next[j],sh=j-nj;
+      st.push({i,j,off:i-j,ph:'bad',trial,cmp,hits:[...hits],msg:nj<0
+        ?`S[${i}]=<b>${esc(S[i])}</b> ≠ T[${j}]=<b>${esc(T[j])}</b>：<span class="bd">失配 ✗</span>。查表 <code>next[${j}]=${nj}</code> → <b>右移 = j − next[${j}] = ${j} − (${nj}) = ${sh} 位</b>（滑过当前位置，<b>i++，j=0</b>）`
+        :`S[${i}]=<b>${esc(S[i])}</b> ≠ T[${j}]=<b>${esc(T[j])}</b>：<span class="bd">失配 ✗</span>。查表 <code>next[${j}]=${nj}</code> → <b>右移 = j − next[${j}] = ${j} − ${nj} = ${sh} 位</b>（<b>i 不动</b>，<code>j</code> 回退到 <b>${nj}</b>）`});
+      if(nj<0){i++;j=0}else j=nj;
+      trial++;
+    }
+  }
+  cmpTotal=cmp;
+  if(hits.length){
+    st.push({i:n,j,off:n-j,ph:'end',trial,cmp,hits:[...hits],msg:`<span class="gd"><b>全部扫描完成 ✓</b></span>：文本指针 <code>i</code> 到达末尾 <code>n=${n}</code>（共比较 ${cmp} 次）。共找到 <b>${hits.length}</b> 处匹配，起始下标：<b>${hits.join(', ')}</b>`});
+  }else{
+    st.push({i:n,j,off:n-j,ph:'fail',trial,cmp,hits:[],msg:`<span class="bd"><b>匹配失败 ✗</b></span>：文本指针 <code>i</code> 到达末尾 <code>n=${n}</code>（共比较 ${cmp} 次），S 中不存在模式串 "${esc(T.join(''))}"`});
+  }
 }
-st.push({i:i-1,j:m-1,ph:'done',trial:trial-0,msg:`j 到达 m=${m}，<b>匹配成功</b>！起始下标 = i−m = ${i}−${m} = <b>${i-m}</b>，即 S[${i-m}..${i-1}]="${T}"`});
-// 画静态结构
-let h='';
-for(let k=0;k<n;k++)h+=`<rect class="c" id="s${k}" x="${X0+k*W}" y="50" width="${W}" height="40"/><text x="${X0+k*W+W/2}" y="70">${S[k]}</text><text class="ix" x="${X0+k*W+W/2}" y="104">${k}</text>`;
-h+=`<text class="lb" x="24" y="70">S</text><text class="lb" x="24" y="150">T</text><g class="mv" id="tg">`;
-for(let k=0;k<m;k++)h+=`<rect class="c" id="t${k}" x="${X0+k*W}" y="130" width="${W}" height="40"/><text x="${X0+k*W+W/2}" y="150">${T[k]}</text><text class="ix" x="${X0+k*W+W/2}" y="184">${k}</text>`;
-h+=`</g><g class="mv" id="pi"><path d="M0 24V46M-5 40L0 46L5 40" stroke="#c01c28" stroke-width="2" fill="none"/><text class="p" id="pit" y="12"></text></g>`;
-h+=`<g class="mv" id="pj"><path d="M0 214V192M-5 198L0 192L5 198" stroke="#c01c28" stroke-width="2" fill="none"/><text class="p" id="pjt" y="228"></text></g>`;
-sv.innerHTML=h;
-document.getElementById('tb').innerHTML='<tr><td class="l">j</td>'+[...T].map((_,k)=>`<td>${k}</td>`).join('')+'</tr><tr><td class="l">T[j]</td>'+[...T].map(c=>`<td>${c}</td>`).join('')+'</tr><tr><td class="l">next[j]</td>'+next.map((v,k)=>`<td data-j="${k}">${v}</td>`).join('')+'</tr>';
-let cur=0;
+function drawBoard(){
+  const vbW=Math.max(740,X0+Math.max(n,m)*W+40);
+  sv.setAttribute('viewBox',`0 0 ${vbW} 240`);
+  sv.style.minWidth=vbW+'px';
+  let h='';
+  for(let k=0;k<n;k++)h+=`<rect class="c" id="s${k}" x="${X0+k*W}" y="50" width="${W}" height="40" rx="4"/><text x="${X0+k*W+W/2}" y="70">${S[k]===' '?'␣':esc(S[k])}</text><text class="ix" x="${X0+k*W+W/2}" y="104">${k}</text>`;
+  h+=`<text class="lb" x="24" y="70">S</text><text class="lb" x="24" y="150">T</text><g class="mv" id="tg">`;
+  for(let k=0;k<m;k++)h+=`<rect class="c" id="t${k}" x="${X0+k*W}" y="130" width="${W}" height="40" rx="4"/><text x="${X0+k*W+W/2}" y="150">${T[k]===' '?'␣':esc(T[k])}</text><text class="ix" x="${X0+k*W+W/2}" y="184">${k}</text>`;
+  h+=`</g><g class="mv" id="pi"><path d="M0 24V46M-5 40L0 46L5 40" stroke="#c01c28" stroke-width="2" fill="none"/><text class="p" id="pit" y="12"></text></g>`;
+  h+=`<g class="mv" id="pj"><path d="M0 214V192M-5 198L0 192L5 198" stroke="#c01c28" stroke-width="2" fill="none"/><text class="p" id="pjt" y="228"></text></g>`;
+  sv.innerHTML=h;
+  $('tb').innerHTML='<tr><td class="l">j</td>'+T.map((_,k)=>`<td>${k}</td>`).join('')+`<td>${m}</td></tr><tr><td class="l">T[j]</td>`+T.map(c=>`<td>${c===' '?'␣':esc(c)}</td>`).join('')+'<td><span style="opacity:.65">结束</span></td></tr><tr><td class="l">next[j]</td>'+next.map((v,k)=>`<td data-j="${k}">${v}</td>`).join('')+'</tr>';
+}
 function render(){
-  const s=st[cur],off=s.i-s.j,end=s.ph=='done';
-  for(let k=0;k<n;k++){let c='c';if(k>=off&&k<(end?s.i+1:s.i))c+=end?' ok':' m';if(k==s.i&&!end)c+=s.ph=='ok'?' ok':' bad';document.getElementById('s'+k).setAttribute('class',c)}
-  for(let k=0;k<m;k++){let c='c t';if(end)c='c ok';else if(k<s.j)c='c m';else if(k==s.j)c='c '+(s.ph=='ok'?'ok':'bad');document.getElementById('t'+k).setAttribute('class',c)}
-  document.getElementById('tg').style.transform=`translateX(${off*W}px)`;
-  const x=X0+s.i*W+W/2;
-  document.getElementById('pi').style.transform=`translateX(${x}px)`;document.getElementById('pj').style.transform=`translateX(${x}px)`;
+  const s=st[cur],off=s.off,done=s.ph==='done',fin=s.ph==='end'||s.ph==='fail';
+  for(let k=0;k<n;k++){
+    let c='c';
+    if(!fin&&k>=off&&k<(done?s.i+1:s.i))c+=done?' ok':' m';
+    if(!done&&!fin&&k===s.i)c+=s.ph==='ok'?' ok':' bad';
+    $('s'+k).setAttribute('class',c);
+  }
+  for(let k=0;k<m;k++){
+    let c='c t';
+    if(done)c='c ok';
+    else if(!fin&&k<s.j)c='c m';
+    else if(!fin&&k===s.j)c='c '+(s.ph==='ok'?'ok':'bad');
+    $('t'+k).setAttribute('class',c);
+  }
+  $('tg').style.transform=`translateX(${off*W}px)`;
+  const px=X0+s.i*W+(fin?0:W/2);
+  $('pi').style.transform=`translateX(${px}px)`;$('pj').style.transform=`translateX(${px}px)`;
   pit.textContent='i='+s.i;pjt.textContent='j='+s.j;
-  document.getElementById('st').textContent=end?`完成 · 共 ${st.length-1} 次比较`:`第 ${s.trial} 趟 · 步骤 ${cur+1}/${st.length-1}`;
-  const mg=document.getElementById('msg');mg.innerHTML=s.msg;mg.className=s.ph=='bad'?'bad':end?'done':'';
-  document.querySelectorAll('td[data-j]').forEach(td=>{td.className=(+td.dataset.j==s.j?'h':'')});
-  pv.disabled=cur==0;nx.disabled=cur==st.length-1;
+  const hitTxt=s.hits.length?`已匹配 ${s.hits.join(', ')}`:'暂无匹配';
+  $('st').textContent=fin?`扫描结束 · 共 ${cmpTotal} 次比较 · ${hitTxt}`:`第 ${s.trial} 趟 · 步骤 ${cur+1}/${st.length} · ${hitTxt}`;
+  const mg=$('msg');mg.innerHTML=s.msg;mg.className=(s.ph==='bad'||s.ph==='fail')?'bad':(done||s.ph==='end')?'done':'';
+  const hlJ=s.tblJ??s.j;
+  document.querySelectorAll('td[data-j]').forEach(td=>{td.className=(!fin&&+td.dataset.j===hlJ?'h':'')});
+  pv.disabled=cur===0;nx.disabled=cur===st.length-1;
+}
+function load(){
+  const rawS=$('inS').value,rawT=$('inT').value;
+  $('err').textContent='';
+  const aS=Array.from(rawS),aT=Array.from(rawT);
+  if(!aT.length||!aS.length||aT.length>aS.length){$('err').textContent='需要 1 ≤ |T| ≤ |S|';return}
+  $('hd').textContent=`KMP 手动演算：S = ${rawS}，T = ${rawT}`;
+  build(rawS,rawT);cur=0;drawBoard();render();
 }
 const go=d=>{cur=Math.max(0,Math.min(st.length-1,cur+d));render()};
 sv.onclick=()=>go(1);nx.onclick=()=>go(1);pv.onclick=()=>go(-1);rs.onclick=()=>{cur=0;render()};
-addEventListener('keydown',e=>{if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1)});
-render();
+$('load').onclick=load;
+$('pre').onchange=()=>{const p=PRE[$('pre').value];$('inS').value=p[1];$('inT').value=p[2];load()};
+['inS','inT'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load()}));
+addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;if(e.key==='ArrowRight'){e.preventDefault();go(1)}if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}});
+$('pre').onchange();
 </script></body></html>
