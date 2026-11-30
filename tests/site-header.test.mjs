@@ -178,16 +178,19 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
   assert.doesNotMatch(html, /<details class="type-settings">[^]*?<summary[^>]*>Aa<\/summary>/);
   assert.match(html, /<button\b[^>]*role="switch"[^>]*aria-checked="false"[^>]*data-font-bold/);
   assert.match(html, /<button\b[^>]*role="switch"[^>]*aria-checked="false"[^>]*data-svg-scrim/);
+  assert.match(html, /<button\b[^>]*role="switch"[^>]*aria-checked="true"[^>]*data-ambient-grid-toggle/);
   assert.match(html, /<span id="setting-toc-fold-label" class="type-switch-label">文章目录展开<\/span>/);
   assert.match(html, /<button\b[^>]*class="pill-switch"[^>]*role="switch"[^>]*aria-checked="true"[^>]*aria-labelledby="setting-toc-fold-label"[^>]*data-toc-fold/);
 
   const css = read('src/styles/global.css');
   assert.match(css, /\.pill-switch:focus-visible\s*\{/);
   assert.match(css, /max-width:\s*calc\(100vw - 2 \* var\(--gutter\)\)/);
+  assert.match(css, /html\.theme-switching/);
 
   const headScript = [...html.matchAll(/<script\b[^>]*>([^]*?)<\/script>/g)]
     .find(([, code]) => code.includes('--svg-scrim-opacity'))?.[1];
   assert.ok(headScript, 'inline pre-paint script must restore --svg-scrim-opacity');
+  assert.ok(headScript.includes('data-ambient-grid-off'), 'inline pre-paint script must restore data-ambient-grid-off');
 
   const createHarness = (initialStore = {}, throwStorage = false) => {
     const store = new Map(Object.entries(initialStore));
@@ -219,12 +222,13 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
     const summary = makeEl({ name: 'summary', attrs: { 'aria-expanded': 'false' } });
     const boldBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': 'false' } });
     const scrimBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': 'false' } });
+    const gridBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': 'true' } });
     const sizeBtns = ['small', 'medium', 'large'].map((size) =>
       makeEl({ dataset: { fontSize: size }, attrs: { 'aria-pressed': 'false' } }),
     );
     const tocFoldBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': 'true' } });
     const panel = makeEl({ open: false });
-    panel.contains = (node) => node === panel || node === boldBtn || node === scrimBtn || node === tocFoldBtn;
+    panel.contains = (node) => node === panel || node === boldBtn || node === scrimBtn || node === gridBtn || node === tocFoldBtn;
     panel.querySelector = (sel) => (sel === 'summary' ? summary : null);
 
     const root = {
@@ -261,6 +265,7 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
       querySelector: (sel) => {
         if (sel === '[data-font-bold]') return boldBtn;
         if (sel === '[data-svg-scrim]') return scrimBtn;
+        if (sel === '[data-ambient-grid-toggle]') return gridBtn;
         if (sel === '[data-toc-fold]') return tocFoldBtn;
         if (sel === '.type-settings') return panel;
         return null;
@@ -302,6 +307,7 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
       summary,
       boldBtn,
       scrimBtn,
+      gridBtn,
       sizeBtns,
       tocFoldBtn,
       panel,
@@ -316,11 +322,14 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
   assert.equal(session1.styles.get('--svg-scrim-opacity'), '0');
   assert.equal(session1.scrimBtn.getAttribute('aria-checked'), 'false');
   assert.equal(session1.boldBtn.getAttribute('aria-checked'), 'false');
+  assert.equal(session1.gridBtn.getAttribute('aria-checked'), 'true');
+  assert.equal(session1.root.hasAttribute('data-ambient-grid-off'), false);
   assert.equal(session1.tocFoldBtn.getAttribute('aria-checked'), 'true');
 
   session1.sizeBtns[2].click(); // large
   session1.boldBtn.click();
   session1.scrimBtn.click();
+  session1.gridBtn.click(); // ambient grid off
   session1.tocFoldBtn.click(); // collapsed
 
   assert.equal(session1.styles.get('--font-scale'), '1.12');
@@ -329,22 +338,30 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
   assert.equal(session1.boldBtn.getAttribute('aria-checked'), 'true');
   assert.equal(session1.styles.get('--svg-scrim-opacity'), '0.8');
   assert.equal(session1.scrimBtn.getAttribute('aria-checked'), 'true');
+  assert.equal(session1.root.hasAttribute('data-ambient-grid-off'), true);
+  assert.equal(session1.gridBtn.getAttribute('aria-checked'), 'false');
   assert.equal(session1.root.hasAttribute('data-toc-collapsed'), true);
   assert.equal(session1.tocFoldBtn.getAttribute('aria-checked'), 'false');
 
   // 2. Reload with persisted storage: inline head script restores before paint & module syncs controls
   const persisted = Object.fromEntries(session1.store.entries());
   const session2 = createHarness(persisted);
+  assert.equal(session2.gridBtn.getAttribute('aria-checked'), 'false');
   assert.equal(session2.tocFoldBtn.getAttribute('aria-checked'), 'false');
   session2.styles.clear();
   session2.root.toggleAttribute('data-font-bold', false);
+  session2.root.toggleAttribute('data-ambient-grid-off', false);
   session2.root.toggleAttribute('data-toc-collapsed', false);
   session2.runHead();
   assert.equal(session2.styles.get('--font-scale'), '1.12');
   assert.equal(session2.root.hasAttribute('data-font-bold'), true);
   assert.equal(session2.styles.get('--svg-scrim-opacity'), '0.8');
+  assert.equal(session2.root.hasAttribute('data-ambient-grid-off'), true);
   assert.equal(session2.root.hasAttribute('data-toc-collapsed'), true);
 
+  session2.gridBtn.click(); // back to ambient grid on
+  assert.equal(session2.root.hasAttribute('data-ambient-grid-off'), false);
+  assert.equal(session2.gridBtn.getAttribute('aria-checked'), 'true');
   session2.tocFoldBtn.click(); // back to expanded
   assert.equal(session2.root.hasAttribute('data-toc-collapsed'), false);
   assert.equal(session2.tocFoldBtn.getAttribute('aria-checked'), 'true');
@@ -370,6 +387,7 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
   incognito.sizeBtns[0].click();
   incognito.boldBtn.click();
   incognito.scrimBtn.click();
+  incognito.gridBtn.click();
   incognito.tocFoldBtn.click();
   assert.equal(incognito.styles.get('--font-scale'), '0.94');
   assert.equal(incognito.root.hasAttribute('data-font-bold'), true);

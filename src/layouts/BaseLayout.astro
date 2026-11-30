@@ -82,6 +82,7 @@ const navItems = [
         themeLegacyKey: STORAGE_KEYS.themeLegacy,
         typographyKey: STORAGE_KEYS.typography,
         svgScrimKey: STORAGE_KEYS.svgScrim,
+        ambientGridKey: STORAGE_KEYS.ambientGrid,
         tocFoldKey: STORAGE_KEYS.tocFold,
         presetKey: STORAGE_KEYS.preset,
         stageLayoutKey: STORAGE_KEYS.stageLayout,
@@ -98,6 +99,7 @@ const navItems = [
           if (typo.size && scales[typo.size]) root.style.setProperty('--font-scale', scales[typo.size]);
           if (typo.bold === true) root.setAttribute('data-font-bold', '');
           root.style.setProperty('--svg-scrim-opacity', localStorage.getItem(svgScrimKey) === 'true' ? '0.8' : '0');
+          if (localStorage.getItem(ambientGridKey) === 'false') root.setAttribute('data-ambient-grid-off', '');
           if (localStorage.getItem(tocFoldKey) === 'collapsed') root.setAttribute('data-toc-collapsed', '');
           const savedPreset = localStorage.getItem(presetKey);
           if (savedPreset && /^[a-z0-9-]+$/i.test(savedPreset)) root.dataset.preset = savedPreset;
@@ -255,6 +257,23 @@ const navItems = [
                   aria-labelledby="setting-scrim-label"
                   aria-describedby="setting-scrim-desc"
                   data-svg-scrim
+                >
+                  <span class="pill-switch-thumb" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div class="type-switch-row">
+                <div class="type-switch-copy">
+                  <span id="setting-ambient-grid-label" class="type-switch-label">背景线阵</span>
+                  <p id="setting-ambient-grid-desc" class="type-switch-desc">显示顶部背景线阵与悬停波纹效果</p>
+                </div>
+                <button
+                  type="button"
+                  class="pill-switch"
+                  role="switch"
+                  aria-checked="true"
+                  aria-labelledby="setting-ambient-grid-label"
+                  aria-describedby="setting-ambient-grid-desc"
+                  data-ambient-grid-toggle
                 >
                   <span class="pill-switch-thumb" aria-hidden="true"></span>
                 </button>

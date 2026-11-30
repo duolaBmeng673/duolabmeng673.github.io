@@ -212,6 +212,28 @@ button, input, select { font: inherit; color: inherit; }
   overflow: hidden;
   mask-image: linear-gradient(180deg, #000 54%, transparent 100%);
   -webkit-mask-image: linear-gradient(180deg, #000 54%, transparent 100%);
+  transition: opacity var(--dur-2) var(--ease-out), visibility 0s;
+}
+:root[data-ambient-grid-off] .dotgrid-hero-backdrop {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-2) var(--ease-out), visibility var(--dur-2) step-end;
+}
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke, filter, opacity !important;
+  transition-duration: 380ms !important;
+  transition-timing-function: var(--ease-out) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition-duration: 0ms !important;
+  }
 }
 body.article-page .dotgrid-hero-backdrop {
   height: 46rem;

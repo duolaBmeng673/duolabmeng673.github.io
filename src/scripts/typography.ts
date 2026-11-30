@@ -8,6 +8,7 @@ const root = document.documentElement;
 const sizes = document.querySelectorAll<HTMLButtonElement>('[data-font-size]');
 const bold = document.querySelector<HTMLButtonElement>('[data-font-bold]');
 const scrim = document.querySelector<HTMLButtonElement>('[data-svg-scrim]');
+const gridToggle = document.querySelector<HTMLButtonElement>('[data-ambient-grid-toggle]');
 const tocFoldBtn = document.querySelector<HTMLButtonElement>('[data-toc-fold]');
 const panel = document.querySelector<HTMLDetailsElement>('.type-settings');
 const summary = panel?.querySelector<HTMLElement>('summary');
@@ -16,6 +17,7 @@ const modes: ThemeMode[] = ['system', 'light', 'dark'];
 const media = matchMedia('(prefers-color-scheme: dark)');
 let settings: { size: FontSize; bold: boolean } = { size: 'medium', bold: false };
 let svgScrim = false;
+let ambientGrid = true;
 let tocFold: TocFoldMode = 'expanded';
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.typography) || '{}');
@@ -24,6 +26,9 @@ try {
 } catch { /* Preferences are optional. */ }
 try {
   svgScrim = localStorage.getItem(STORAGE_KEYS.svgScrim) === 'true';
+} catch { /* Preferences are optional. */ }
+try {
+  ambientGrid = localStorage.getItem(STORAGE_KEYS.ambientGrid) !== 'false';
 } catch { /* Preferences are optional. */ }
 try {
   if (localStorage.getItem(STORAGE_KEYS.tocFold) === 'collapsed') tocFold = 'collapsed';
@@ -45,6 +50,11 @@ const applyScrim = () => {
   scrim?.setAttribute('aria-checked', String(svgScrim));
   save(STORAGE_KEYS.svgScrim, String(svgScrim));
 };
+const applyAmbientGrid = () => {
+  root.toggleAttribute('data-ambient-grid-off', !ambientGrid);
+  gridToggle?.setAttribute('aria-checked', String(ambientGrid));
+  save(STORAGE_KEYS.ambientGrid, String(ambientGrid));
+};
 const applyTocFold = (notify = false) => {
   const expanded = tocFold === 'expanded';
   root.toggleAttribute('data-toc-collapsed', !expanded);
@@ -55,8 +65,15 @@ const applyTocFold = (notify = false) => {
   }
 };
 const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-const applyTheme = () => {
+let themeAnimTimer = 0;
+const applyTheme = (animate = false) => {
   const resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
+  const changed = root.dataset.theme !== resolved;
+  if (animate && changed && typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
+    root.classList?.add('theme-switching');
+    window.clearTimeout(themeAnimTimer);
+    themeAnimTimer = window.setTimeout(() => root.classList?.remove('theme-switching'), 420);
+  }
   root.dataset.theme = resolved;
   root.dataset.themeMode = mode;
   if (themeMeta) themeMeta.content = resolved === 'dark' ? '#08070c' : '#f7f6f2';
@@ -67,6 +84,7 @@ sizes.forEach((button) => button.addEventListener('click', () => {
 }));
 bold?.addEventListener('click', () => { settings.bold = !settings.bold; applyTypography(); });
 scrim?.addEventListener('click', () => { svgScrim = !svgScrim; applyScrim(); });
+gridToggle?.addEventListener('click', () => { ambientGrid = !ambientGrid; applyAmbientGrid(); });
 tocFoldBtn?.addEventListener('click', () => {
   tocFold = tocFold === 'expanded' ? 'collapsed' : 'expanded';
   applyTocFold(true);
@@ -74,9 +92,9 @@ tocFoldBtn?.addEventListener('click', () => {
 panel?.addEventListener('toggle', syncPanelExpanded);
 theme?.addEventListener('click', () => {
   mode = modes[(modes.indexOf(mode) + 1) % 3];
-  applyTheme(); save(STORAGE_KEYS.theme, mode);
+  applyTheme(true); save(STORAGE_KEYS.theme, mode);
 });
-media.addEventListener('change', () => { if (mode === 'system') applyTheme(); });
+media.addEventListener('change', () => { if (mode === 'system') applyTheme(true); });
 document.addEventListener('click', (event) => {
   if (panel?.open && !panel.contains(event.target as Node)) {
     panel.open = false;
@@ -90,4 +108,4 @@ document.addEventListener('keydown', (event) => {
     summary?.focus();
   }
 });
-syncPanelExpanded(); applyTypography(); applyScrim(); applyTocFold(false); applyTheme();
+syncPanelExpanded(); applyTypography(); applyScrim(); applyAmbientGrid(); applyTocFold(false); applyTheme(false);

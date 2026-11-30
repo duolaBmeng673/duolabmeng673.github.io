@@ -20,14 +20,15 @@ if (canvas) {
 
     let systemReduceMotion = motionMedia?.matches ?? false;
     let userPaused = homeRoot?.dataset.motion === 'paused';
+    let gridDisabled = document.documentElement.hasAttribute('data-ambient-grid-off');
     let hasFinePointer = pointerMedia?.matches ?? true;
     let isCoarseOrNoHover = coarseOrNoHoverMedia?.matches ?? false;
-    let allowPointer = !systemReduceMotion && hasFinePointer;
-    let allowTouchSweep = !systemReduceMotion && !userPaused && !hasFinePointer && !(isCoarseOrNoHover && !isHome);
+    let allowPointer = !gridDisabled && !systemReduceMotion && hasFinePointer;
+    let allowTouchSweep = !gridDisabled && !systemReduceMotion && !userPaused && !hasFinePointer && !(isCoarseOrNoHover && !isHome);
 
     const syncMotionState = () => {
-      allowPointer = !systemReduceMotion && hasFinePointer;
-      allowTouchSweep = !systemReduceMotion && !userPaused && !hasFinePointer && !(isCoarseOrNoHover && !isHome);
+      allowPointer = !gridDisabled && !systemReduceMotion && hasFinePointer;
+      allowTouchSweep = !gridDisabled && !systemReduceMotion && !userPaused && !hasFinePointer && !(isCoarseOrNoHover && !isHome);
     };
 
     let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
@@ -386,13 +387,31 @@ if (canvas) {
     }
 
     new MutationObserver(() => {
+      const nextDisabled = document.documentElement.hasAttribute('data-ambient-grid-off');
+      const toggled = nextDisabled !== gridDisabled;
+      gridDisabled = nextDisabled;
       theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
       syncTrailColor();
-      if (!rafId) renderFrame(performance.now());
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-preset', 'style'] });
+      if (toggled) {
+        syncMotionState();
+        if (gridDisabled) {
+          activeCells.clear();
+          ripples.length = 0;
+          pointer.inside = false;
+          stopLoop();
+          ctx.clearRect(0, 0, width, height);
+        } else {
+          resize();
+          renderFrame(performance.now());
+          if (allowTouchSweep && inView && !document.hidden) startLoop();
+        }
+        return;
+      }
+      if (!gridDisabled && !rafId) renderFrame(performance.now());
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-preset', 'style', 'data-ambient-grid-off'] });
 
     resize();
-    renderFrame(performance.now());
+    if (!gridDisabled) renderFrame(performance.now());
   }
 }
 

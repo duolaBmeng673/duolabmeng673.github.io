@@ -180,7 +180,7 @@ test('home keeps identity and four linked directions without the five removed de
   assert.match(homeCss, /\.stage \.wt\s*\{[^}]*cursor:\s*grab;/);
   assert.match(homeCss, /\.stage \.win\[data-dragging="true"\]/);
   assert.match(homeCss, /\.stage-reset-btn\s*\{/);
-  assert.match(homeCss, /left:\s*var\(--stage-w1-left,\s*3\.35%\)/);
+  assert.match(homeCss, /left:\s*var\(--stage-w1-left,\s*5\.2%\)/);
   assert.ok(html.includes('duolabmeng673:stage-layout:v1'), 'inline head script must receive stageLayout storage key');
 });
 
@@ -939,7 +939,7 @@ test('article pages mount fixed non-repeating random tile background while non-a
   const ambientGrid = read('src/scripts/ambient-grid.ts');
   assert.match(ambientGrid, /const squareSize = 20;/, 'ambient grid cell pitch must match lower tile gap centerline spacing (20px)');
   assert.ok(!ambientGrid.includes('getHeaderExclusion'), 'ambient grid must remain interactive under the header bar');
-  assert.match(ambientGrid, /allowPointer = !systemReduceMotion && hasFinePointer;/, 'desktop pointer hover/click must stay active on homepage even when motion toggle pauses idle animations');
+  assert.match(ambientGrid, /allowPointer = !gridDisabled && !systemReduceMotion && hasFinePointer;/, 'desktop pointer hover/click must stay active on homepage even when motion toggle pauses idle animations (unless ambient grid is turned off)');
 });
 
 test('article TOC preserves smooth scrolling, study cards/chapter nav omit left green bars, and nav aligns numbers', () => {

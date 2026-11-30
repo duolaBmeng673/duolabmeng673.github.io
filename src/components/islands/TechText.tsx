@@ -1007,7 +1007,8 @@ const TechText = ({
         kicks.length > 0 ||
         (guideAlpha > 0.005 && guideAlpha < 0.995) ||
         Math.abs(presence - (s.reveal === 'area' && active && dragging < 0 ? 1 : 0)) > 0.002 ||
-        (frame.alpha > 0.01 && frame.alpha < 0.99);
+        (frame.alpha > 0.01 && frame.alpha < 0.99) ||
+        document.documentElement.classList.contains('theme-switching');
       if ((active || settling) && visible && pageVisible && alive) raf = requestAnimationFrame(tick);
     };
 

@@ -19,10 +19,7 @@ export default function TechTextIsland({ text }: TechTextIslandProps) {
     fontFamily: '"Avenir Next", "Montserrat", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif',
     baselineY: undefined,
   });
-  const [colors, setColors] = useState({
-    ink: '#121217',
-    accent: '#26607d',
-  });
+  const [accentColor, setAccentColor] = useState('#26607d');
 
   useEffect(() => {
     const host = hostRef.current;
@@ -45,7 +42,6 @@ export default function TechTextIsland({ text }: TechTextIslandProps) {
           nextBaselineY = probeRect.bottom - slotRect.top;
         }
       }
-      const ink = wrapStyle.color || rootStyle.getPropertyValue('--tx').trim() || '#121217';
       const accent =
         hostStyle.getPropertyValue('--ac').trim() || rootStyle.getPropertyValue('--ac').trim() || '#26607d';
       setMetrics((prev) =>
@@ -56,7 +52,7 @@ export default function TechTextIsland({ text }: TechTextIslandProps) {
           ? prev
           : { fontSize: parsedSize, fontWeight: parsedWeight, fontFamily: wrapStyle.fontFamily, baselineY: nextBaselineY },
       );
-      setColors((prev) => (prev.ink === ink && prev.accent === accent ? prev : { ink, accent }));
+      setAccentColor((prev) => (prev === accent ? prev : accent));
     };
 
     readVisualState();
@@ -68,7 +64,7 @@ export default function TechTextIsland({ text }: TechTextIslandProps) {
     });
 
     const mo = new MutationObserver(readVisualState);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-preset'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-preset', 'class'] });
 
     const ro = 'ResizeObserver' in window ? new ResizeObserver(readVisualState) : null;
     ro?.observe(measureTarget);
@@ -90,8 +86,8 @@ export default function TechTextIsland({ text }: TechTextIslandProps) {
         letterSpacing={-0.012}
         baselineY={metrics.baselineY}
         align="center"
-        color={colors.ink}
-        accentColor={colors.accent}
+        color="inherit"
+        accentColor={accentColor}
         reveal="letter"
         dashLength={4}
         dashGap={2}
