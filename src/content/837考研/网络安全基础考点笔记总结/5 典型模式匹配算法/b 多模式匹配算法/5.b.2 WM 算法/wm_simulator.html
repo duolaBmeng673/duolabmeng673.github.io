@@ -1,12 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wu-Manber 多模式匹配 · 交互模拟</title>
+<title>Wu-Manber 多模式匹配交互模拟</title>
 <style>
 :root{--bg:#f6f7fb;--bd:#e2e8f0;--mu:#6b7280;--b:#2563eb;--bl:#dbeafe;--o:#f59e0b;--ol:#fde68a;--g:#16a34a;--gl:#bbf7d0;--p:#7c3aed;--r:#dc2626}
+:root[data-theme="dark"]{--b:#60a5fa;--bl:rgba(59,130,246,0.28);--o:#fbbf24;--ol:rgba(245,158,11,0.26);--g:#4ade80;--gl:rgba(34,197,94,0.22);--p:#a78bfa;--r:#f87171}
+:root[data-theme="dark"] .tag{background:rgba(99,102,241,0.22)}
+:root[data-theme="dark"] .cell{background:rgba(255,255,255,0.04);color:#9ca3af}
+:root[data-theme="dark"] .cell.v{background:rgba(245,158,11,0.22);color:#fcd34d}
+:root[data-theme="dark"] .cell.z{background:rgba(239,68,68,0.22);color:#fca5a5}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:#1f2937;font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 .wrap{max-width:none;margin:0 auto;padding:16px 18px 32px}
-h1{font-size:22px;margin:0 0 2px}.sub{color:var(--mu);margin:0 0 16px;font-size:14px}
+h1{font-size:22px;margin:0 0 14px}.sub{color:var(--mu);margin:0 0 16px;font-size:14px}
 .card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:14px}
 .card h2{font-size:15px;margin:0 0 10px}
 label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
@@ -16,13 +21,15 @@ input,select{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radiu
 button{padding:5px 9px;border:1px solid var(--bd);background:#fff;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
 button:hover{border-color:var(--b);color:var(--b)}button.pri{background:var(--b);color:#fff;border-color:var(--b)}
 .err{color:var(--r);font-size:13px;margin-top:8px;min-height:18px}
-.chars{display:flex;flex-wrap:wrap;gap:3px;padding:4px 0}
-.ch{width:28px;text-align:center;font:600 15px ui-monospace,Menlo,Consolas,monospace;border-radius:5px;padding:3px 0 0;border:1px solid transparent}
+.chars{display:flex;flex-wrap:wrap;gap:10px 3px;padding:4px 0 10px}
+.ch{position:relative;width:28px;text-align:center;font:600 15px ui-monospace,Menlo,Consolas,monospace;border-radius:5px;padding:3px 0 2px;border:1px solid transparent}
 .ch small{display:block;font:10px system-ui;color:var(--mu);margin-top:1px}
 .ch.win{background:var(--bl)}.ch.gram{background:var(--ol);border-color:var(--o)}
-.ch.pre{box-shadow:inset 0 -3px 0 var(--p)}.ch.hit{background:var(--gl);border-color:var(--g)}
+.ch.pre{box-shadow:inset 0 -3px 0 var(--p)}
+.ch.hit::after{content:"";position:absolute;left:-1px;right:-1px;bottom:-6px;height:3px;border-radius:2px;background:var(--g)}
 .leg{font-size:12px;color:var(--mu);display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.leg i.leg-hit{width:14px;height:3px;border-radius:2px;background:var(--g);vertical-align:1px}
 .step-desc{min-height:84px;line-height:1.65}
 .step-desc p{margin:3px 0}.ok{color:var(--g);font-weight:700}.no{color:var(--r);font-weight:700}.tag{font-family:ui-monospace,Menlo,monospace;background:#eef2ff;border-radius:4px;padding:0 4px}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}
@@ -42,8 +49,7 @@ tr.cur td{background:var(--ol)}tr.okr td{background:var(--gl)}
 .scan-res{margin-left:auto;text-align:right;font-size:13px;line-height:1.6}
 .scan-res .res-title{font-weight:600;color:var(--mut,#475569);margin-bottom:2px}
 </style></head><body><div class="wrap">
-<h1>Wu-Manber 多模式匹配 · 交互模拟</h1>
-<p class="sub">默认载入 PPT 例题；可自行修改模式集、文本、哈希模数与 B，点击“应用”重新构建四张表。</p>
+<h1>Wu-Manber 多模式匹配交互模拟</h1>
 
 <div class="card"><h2>输入</h2>
 <label>模式集（用逗号或空格分隔，仅保留字母 a–z，最短长度需 ≥ B）</label><input id="pats" value="thinner, shining, church, touching, thinking">
@@ -57,7 +63,7 @@ tr.cur td{background:var(--ol)}tr.okr td{background:var(--gl)}
 <div class="card"><div class="t4"><div><h3>参数</h3><div id="par" class="par"></div></div><div class="t3"><div><h3>HASH 表</h3><div id="hashT"></div></div><div><h3>PREFIX 表</h3><div id="preT"></div></div><div><h3>PAT_PTR 表</h3><div id="ptrT"></div></div></div></div></div>
 
 <div class="card"><h2>文本扫描</h2><div id="chars" class="chars"></div>
-<div class="leg"><span><i style="background:var(--bl)"></i>当前窗口（长 m）</span><span><i style="background:var(--ol)"></i>末 B 字符（查 SHIFT）</span><span><i style="box-shadow:inset 0 -3px 0 var(--p);background:#fff;border:1px solid #ddd"></i>窗口前缀（查 PREFIX）</span><span><i style="background:var(--gl)"></i>已匹配</span></div>
+<div class="leg"><span><i style="background:var(--bl)"></i>当前窗口（长 m）</span><span><i style="background:var(--ol)"></i>末 B 字符（查 SHIFT）</span><span><i style="box-shadow:inset 0 -3px 0 var(--p);background:var(--card,#fff);border:1px solid var(--bd,#ddd)"></i>窗口前缀（查 PREFIX）</span><span><i class="leg-hit"></i>已匹配</span></div>
 <div class="scan-foot"><div class="scan-ctrl"><div class="btns"><button id="rst">⏮ 重置</button><button id="prev">◀ 上一步</button><button class="pri" id="next">下一步 ▶</button><button id="play">⏯ 自动播放</button><button id="end">⏭ 到结束</button></div><p class="sub" style="margin:8px 0 0" id="stat"></p></div><div class="scan-res"><div class="res-title">匹配结果</div><div id="res"></div></div></div></div>
 <div class="card"><h2>本步说明</h2><div class="step-desc" id="desc"></div></div>
 </div>
