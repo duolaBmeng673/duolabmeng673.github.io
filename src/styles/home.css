@@ -261,10 +261,6 @@ body.home-page {
     --stage-bg-2 300ms var(--ease-out);
 }
 
-html.theme-switching .stage-wave-wrap {
-  transition-property: --stage-hi, --stage-base, --stage-bg-1, --stage-bg-2, opacity !important;
-}
-
 .stage-wave-wrap astro-island {
   display: block;
   width: 100%;

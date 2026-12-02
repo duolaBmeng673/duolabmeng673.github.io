@@ -935,11 +935,24 @@ test('article pages mount fixed non-repeating random tile background while non-a
   assert.ok(!tileScript.includes('setInterval'), 'article-tile-bg must not run a setInterval loop');
   assert.match(tileScript, /const CELL = 20;/, 'article-tile-bg pitch must stay 20px');
   assert.match(tileScript, /const HALF_GAP = \(CELL - TILE\) \/ 2;/, 'article-tile-bg must center tiles so gap centerlines sit on 20*c');
+  assert.ok(!tileScript.slice(tileScript.indexOf('const draw')).includes('getComputedStyle'), 'article-tile-bg draw() must use cached CSS tokens instead of reading getComputedStyle');
 
   const ambientGrid = read('src/scripts/ambient-grid.ts');
   assert.match(ambientGrid, /const squareSize = 20;/, 'ambient grid cell pitch must match lower tile gap centerline spacing (20px)');
   assert.ok(!ambientGrid.includes('getHeaderExclusion'), 'ambient grid must remain interactive under the header bar');
   assert.match(ambientGrid, /allowPointer = !gridDisabled && !systemReduceMotion && hasFinePointer;/, 'desktop pointer hover/click must stay active on homepage even when motion toggle pauses idle animations (unless ambient grid is turned off)');
+  const renderFrameStart = ambientGrid.indexOf('const renderFrame');
+  const renderFrameEnd = ambientGrid.indexOf('const startLoop');
+  assert.ok(renderFrameStart !== -1 && renderFrameEnd > renderFrameStart, 'ambient-grid renderFrame block must exist');
+  assert.ok(!ambientGrid.slice(renderFrameStart, renderFrameEnd).includes('getComputedStyle'), 'ambient-grid renderFrame() must use cached CSS tokens instead of reading getComputedStyle per frame');
+
+  const tokensCss = read('src/styles/tokens.css');
+  for (const token of ['--article-tile-strength', '--article-tile-base', '--article-tile-tier1', '--article-tile-tier2', '--article-tile-tier3']) {
+    assert.ok(tokensCss.includes(token), `tokens.css must define ${token} centrally`);
+  }
+  assert.match(tokensCss, /body\.article-page:has\(\.article\[data-category="Research"\]\)[\s\S]*--trail-rgb:/, 'tokens.css must map Research article highlight to its accent');
+  assert.match(tokensCss, /body\.article-page:has\(\.article\[data-category="Computer Science"\]\)[\s\S]*--trail-rgb:/, 'tokens.css must map Computer Science article highlight to its accent');
+  assert.match(tokensCss, /body\.article-page:has\(\.article\[data-category="Study Notes"\]\)[\s\S]*--trail-rgb:/, 'tokens.css must map Study Notes article highlight to its accent');
 });
 
 test('article TOC preserves smooth scrolling, study cards/chapter nav omit left green bars, and nav aligns numbers', () => {

@@ -1007,8 +1007,7 @@ const TechText = ({
         kicks.length > 0 ||
         (guideAlpha > 0.005 && guideAlpha < 0.995) ||
         Math.abs(presence - (s.reveal === 'area' && active && dragging < 0 ? 1 : 0)) > 0.002 ||
-        (frame.alpha > 0.01 && frame.alpha < 0.99) ||
-        document.documentElement.classList.contains('theme-switching');
+        (frame.alpha > 0.01 && frame.alpha < 0.99);
       if ((active || settling) && visible && pageVisible && alive) raf = requestAnimationFrame(tick);
     };
 
@@ -1106,7 +1105,16 @@ const TechText = ({
       wake();
     });
     intersectionObserver.observe(container);
-    const themeObserver = new MutationObserver(wake);
+    const onThemeMutation = () => {
+      if (!visible || !pageVisible || !alive) return;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      last = performance.now();
+      tick(last);
+    };
+    const themeObserver = new MutationObserver(onThemeMutation);
     for (const node of [document.documentElement, document.body]) {
       if (node) themeObserver.observe(node, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
     }

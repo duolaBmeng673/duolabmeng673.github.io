@@ -123,6 +123,18 @@
   --toc-panel-height: min(560px, calc(100vh - var(--header-h, 56px) - 24px));
   --toc-tree-height: min(760px, calc(100vh - var(--header-h, 56px) - 36px));
   --toc-slide-dur: calc(var(--dur-3) - var(--dur-2));
+
+  /* Centralized backdrop tile & grid palette (light theme) */
+  --article-tile-strength: 1;
+  --article-tile-rgb: 18, 18, 23;
+  --article-tile-base: 0.011;
+  --article-tile-tier1: 0.015;
+  --article-tile-tier2: 0.018;
+  --article-tile-tier3: 0.021;
+  --grid-line-rgb: 17, 17, 27;
+  --grid-line-alpha: 0.045;
+  --grid-trail-fill-max: 0.12;
+  --grid-trail-border-max: 0.28;
 }
 
 :root[data-theme="dark"] {
@@ -186,9 +198,41 @@
   --spot: 167, 139, 250;
   --vbg: rgba(255, 255, 255, 0.045);
   --code-bg: #0c0716;
+
+  /* Centralized backdrop tile & grid palette (dark theme) */
+  --article-tile-strength: 1;
+  --article-tile-rgb: 255, 255, 255;
+  --article-tile-base: 0.012;
+  --article-tile-tier1: 0.017;
+  --article-tile-tier2: 0.022;
+  --article-tile-tier3: 0.026;
+  --grid-line-rgb: 244, 241, 250;
+  --grid-line-alpha: 0.055;
+  --grid-trail-fill-max: 0.16;
+  --grid-trail-border-max: 0.38;
 }
 
 :root[data-preset="all"] { --trail-rgb: 139 92 246; }
 :root[data-preset="research"] { --trail-rgb: 37 99 235; }
 :root[data-preset="cs"] { --trail-rgb: 225 65 107; }
 :root[data-preset="837"] { --trail-rgb: 13 148 136; }
+
+/* Article reading pages: subtle grid/trail contrast & per-category accent hue (other pages unchanged) */
+body.article-page {
+  --grid-line-alpha: 0.024;
+  --grid-trail-fill-max: 0.052;
+  --grid-trail-border-max: 0.12;
+  --trail-rgb: 15 138 122;
+}
+:root[data-theme="dark"] body.article-page {
+  --grid-line-alpha: 0.028;
+  --grid-trail-fill-max: 0.072;
+  --grid-trail-border-max: 0.16;
+  --trail-rgb: 95 214 184;
+}
+body.article-page:has(.article[data-category="Research"]) { --trail-rgb: 59 95 208; }
+:root[data-theme="dark"] body.article-page:has(.article[data-category="Research"]) { --trail-rgb: 122 162 255; }
+body.article-page:has(.article[data-category="Computer Science"]) { --trail-rgb: 194 65 107; }
+:root[data-theme="dark"] body.article-page:has(.article[data-category="Computer Science"]) { --trail-rgb: 255 138 168; }
+body.article-page:has(.article[data-category="Study Notes"]) { --trail-rgb: 15 138 122; }
+:root[data-theme="dark"] body.article-page:has(.article[data-category="Study Notes"]) { --trail-rgb: 95 214 184; }

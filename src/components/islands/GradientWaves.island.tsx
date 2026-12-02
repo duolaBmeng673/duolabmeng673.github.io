@@ -326,6 +326,10 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
   useEffect(() => {
     const syncFromDom = () => {
       const nextTheme = document.documentElement.dataset.theme === 'dark';
+      if (nextTheme !== prevIsDarkRef.current) {
+        prevIsDarkRef.current = nextTheme;
+        snapThemeRef.current?.(nextTheme);
+      }
       setIsDark(nextTheme);
       const nextSlug = document.documentElement.dataset.preset;
       if (nextSlug) setActiveSlug(nextSlug);
@@ -359,9 +363,15 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
     () => parseColor(activePreset?.waveColor ?? '#C084FC', [0.75, 0.52, 0.99]),
     [activePreset?.waveColor],
   );
-  const crest = useMemo(
-    () => parseColor(isDark ? (activePreset?.crestColor ?? '#F3E8FF') : '#FFFFFF', [1, 1, 1]),
-    [isDark, activePreset?.crestColor],
+  const darkCrest = useMemo(
+    () => parseColor(activePreset?.crestColor ?? '#F3E8FF', [1, 1, 1]),
+    [activePreset?.crestColor],
+  );
+  const darkCrestRef = useRef<RGB>(darkCrest);
+  darkCrestRef.current = darkCrest;
+  const crest = useMemo<RGB>(
+    () => (isDark ? darkCrest : [1, 1, 1]),
+    [isDark, darkCrest],
   );
 
   const settings = {
@@ -397,6 +407,8 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const wakeRef = useRef<(() => void) | null>(null);
+  const snapThemeRef = useRef<((nextDark: boolean) => void) | null>(null);
+  const prevIsDarkRef = useRef(isDark);
 
   useEffect(() => {
     wakeRef.current?.();
@@ -694,6 +706,26 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
     };
     wakeRef.current = wake;
 
+    snapThemeRef.current = (nextDark: boolean) => {
+      const nextCrest: RGB = nextDark ? [...darkCrestRef.current] : [1, 1, 1];
+      settingsRef.current = {
+        ...settingsRef.current,
+        lightMode: !nextDark,
+        crest: nextCrest,
+        brightness: nextDark ? 0.96 : 1.06,
+        opacity: nextDark ? 0.94 : 0.88,
+      };
+      state.cur.crest = [...nextCrest] as RGB;
+      state.lastFrameAt = 0;
+      if (state.visible && !document.hidden) {
+        fit();
+        if (state.width > 0 && state.height > 0) {
+          render(prefersReduced());
+        }
+      }
+      wake();
+    };
+
     const measure = () => {
       state.cssWidth = container.clientWidth;
       state.cssHeight = container.clientHeight;
@@ -762,6 +794,7 @@ export default function GradientWavesIsland({ presets, defaultSlug = 'all', clas
     return () => {
       cancelAnimationFrame(state.raf);
       wakeRef.current = null;
+      snapThemeRef.current = null;
       document.removeEventListener('visibilitychange', wake);
       visibility.disconnect();
       sizes.disconnect();

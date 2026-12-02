@@ -219,20 +219,77 @@ button, input, select { font: inherit; color: inherit; }
   visibility: hidden;
   transition: opacity var(--dur-2) var(--ease-out), visibility var(--dur-2) step-end;
 }
-html.theme-switching,
+:root {
+  --vt-dur: 220ms;
+  --vt-ease: ease;
+}
+:root.theme-switching {
+  --vt-dur: 380ms;
+  --vt-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Freeze per-element transitions while View Transition captures the settled
+   new-theme snapshot, preventing cascaded inherited-color lag across DOM trees. */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
-  transition-property: background-color, color, border-color, box-shadow, fill, stroke, filter, opacity !important;
-  transition-duration: 380ms !important;
-  transition-timing-function: var(--ease-out) !important;
+  transition: none !important;
 }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--vt-dur, 220ms);
+  animation-timing-function: var(--vt-ease, ease);
+}
+
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #f7f6f2; }
+@property --bg-elev { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --tx { syntax: '<color>'; inherits: true; initial-value: #121217; }
+@property --ts { syntax: '<color>'; inherits: true; initial-value: #3d3d48; }
+@property --tm { syntax: '<color>'; inherits: true; initial-value: #656573; }
+@property --bd { syntax: '<color>'; inherits: true; initial-value: rgba(18, 18, 24, 0.105); }
+@property --bd-strong { syntax: '<color>'; inherits: true; initial-value: rgba(18, 18, 24, 0.25); }
+@property --glass { syntax: '<color>'; inherits: true; initial-value: rgba(18, 18, 24, 0.032); }
+@property --navg { syntax: '<color>'; inherits: true; initial-value: rgba(247, 246, 242, 0.84); }
+@property --cardg { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.84); }
+@property --vbg { syntax: '<color>'; inherits: true; initial-value: #efede6; }
+@property --code-bg { syntax: '<color>'; inherits: true; initial-value: #f4f3ef; }
+@property --ac { syntax: '<color>'; inherits: true; initial-value: #6d28d9; }
+@property --ac-strong { syntax: '<color>'; inherits: true; initial-value: #5b21b6; }
+@property --ac-soft { syntax: '<color>'; inherits: true; initial-value: rgba(109, 40, 217, 0.09); }
+@property --btn { syntax: '<color>'; inherits: true; initial-value: #6d28d9; }
+@property --btnt { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+
+:root.theme-switching-fallback {
+  transition:
+    --bg 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --bg-elev 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --tx 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --ts 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --tm 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --bd 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --bd-strong 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --glass 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --navg 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --cardg 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --vbg 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --code-bg 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --ac 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --ac-strong 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --ac-soft 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --btn 380ms cubic-bezier(0.4, 0, 0.2, 1),
+    --btnt 380ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+:root.theme-switching-fallback .article-body [data-svg-diagram="true"] {
+  transition: filter 380ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html.theme-switching,
-  html.theme-switching *,
-  html.theme-switching *::before,
-  html.theme-switching *::after {
-    transition-duration: 0ms !important;
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0ms;
+  }
+  :root.theme-switching-fallback,
+  :root.theme-switching-fallback .article-body [data-svg-diagram="true"] {
+    transition: none;
   }
 }
 body.article-page .dotgrid-hero-backdrop {

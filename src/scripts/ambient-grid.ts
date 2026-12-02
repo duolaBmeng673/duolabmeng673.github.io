@@ -48,8 +48,15 @@ if (canvas) {
     const ripples: Array<{ wx: number; wy: number; age: number; duration: number; speed: number }> = [];
     const pointer = { x: -9999, y: -9999, inside: false };
 
-    const parseTrailRgb = (): [number, number, number] => {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue('--trail-rgb').trim();
+    const isArticlePage = document.body.classList.contains('article-page');
+
+    const readCssNum = (style: CSSStyleDeclaration, name: string, fallback: number): number => {
+      const n = Number.parseFloat(style.getPropertyValue(name));
+      return Number.isFinite(n) && n >= 0 ? n : fallback;
+    };
+
+    const parseTrailRgb = (style: CSSStyleDeclaration): [number, number, number] => {
+      const raw = style.getPropertyValue('--trail-rgb').trim();
       const parts = raw.split(/[\s,]+/).slice(0, 3).map((v) => Number(v));
       if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
         return [parts[0], parts[1], parts[2]];
@@ -57,15 +64,36 @@ if (canvas) {
       return [37, 99, 235];
     };
 
-    let currentRgb: [number, number, number] = parseTrailRgb();
+    const readGridPalette = (style: CSSStyleDeclaration) => {
+      const isDark = theme === 'dark';
+      const strength = isArticlePage ? readCssNum(style, '--article-tile-strength', 1) : 1;
+      const lineRgb = style.getPropertyValue('--grid-line-rgb').trim() || (isDark ? '244, 241, 250' : '17, 17, 27');
+      const lineAlpha = readCssNum(style, '--grid-line-alpha', isDark ? 0.055 : 0.045) * strength;
+      const maxFill = readCssNum(style, '--grid-trail-fill-max', isDark ? 0.16 : 0.12) * strength;
+      const maxBorder = readCssNum(style, '--grid-trail-border-max', isDark ? 0.38 : 0.28) * strength;
+      return {
+        line: `rgba(${lineRgb}, ${lineAlpha})`,
+        maxFill,
+        maxBorder,
+      };
+    };
+
+    const initialStyle = getComputedStyle(canvas);
+    let currentRgb: [number, number, number] = parseTrailRgb(initialStyle);
     let fromRgb: [number, number, number] = [...currentRgb];
     let targetRgb: [number, number, number] = [...currentRgb];
+    let cachedPalette = readGridPalette(initialStyle);
     let colorTransitionStart = 0;
     const COLOR_TRANSITION_MS = 160;
 
-    const syncTrailColor = () => {
-      const next = parseTrailRgb();
-      if (next[0] === targetRgb[0] && next[1] === targetRgb[1] && next[2] === targetRgb[2]) return;
+    const syncTrailColor = (redrawIfIdle = true) => {
+      const style = getComputedStyle(canvas);
+      cachedPalette = readGridPalette(style);
+      const next = parseTrailRgb(style);
+      if (next[0] === targetRgb[0] && next[1] === targetRgb[1] && next[2] === targetRgb[2]) {
+        if (redrawIfIdle && !rafId && !gridDisabled) renderFrame(performance.now());
+        return;
+      }
       if (!allowPointer && !allowTouchSweep) {
         currentRgb = next;
         fromRgb = next;
@@ -76,22 +104,10 @@ if (canvas) {
         targetRgb = next;
         colorTransitionStart = performance.now();
       }
+      if (!redrawIfIdle) return;
       if (activeCells.size > 0 || ripples.length > 0) startLoop();
-      else if (!rafId) renderFrame(performance.now());
+      else if (!rafId && !gridDisabled) renderFrame(performance.now());
     };
-
-    const getPalette = () =>
-      theme === 'dark'
-        ? {
-            line: 'rgba(244, 241, 250, 0.055)',
-            maxFill: 0.16,
-            maxBorder: 0.38,
-          }
-        : {
-            line: 'rgba(17, 17, 27, 0.045)',
-            maxFill: 0.12,
-            maxBorder: 0.28,
-          };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -190,7 +206,7 @@ if (canvas) {
       }
 
       const rgbToken = `${Math.round(currentRgb[0])} ${Math.round(currentRgb[1])} ${Math.round(currentRgb[2])}`;
-      const palette = getPalette();
+      const palette = cachedPalette;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
@@ -266,7 +282,8 @@ if (canvas) {
       'resize',
       () => {
         resize();
-        if (!rafId) renderFrame(performance.now());
+        syncTrailColor(false);
+        if (!rafId && !gridDisabled) renderFrame(performance.now());
       },
       { passive: true }
     );
@@ -391,7 +408,7 @@ if (canvas) {
       const toggled = nextDisabled !== gridDisabled;
       gridDisabled = nextDisabled;
       theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-      syncTrailColor();
+      syncTrailColor(false);
       if (toggled) {
         syncMotionState();
         if (gridDisabled) {

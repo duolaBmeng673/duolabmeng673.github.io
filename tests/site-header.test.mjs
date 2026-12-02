@@ -186,6 +186,12 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
   assert.match(css, /\.pill-switch:focus-visible\s*\{/);
   assert.match(css, /max-width:\s*calc\(100vw - 2 \* var\(--gutter\)\)/);
   assert.match(css, /html\.theme-switching/);
+  assert.match(css, /:root\.theme-switching\s*\{[^}]*--vt-dur:\s*380ms/);
+  assert.match(css, /html\.theme-switching\s*\*[\s\S]*transition:\s*none\s*!important/);
+  assert.doesNotMatch(css, /html\.theme-switching[\s\S]*transition-property:\s*[^;]*\bcolor\b/);
+  assert.match(css, /::view-transition-old\(root\)/);
+  assert.match(css, /::view-transition-new\(root\)/);
+  assert.match(css, /:root\.theme-switching-fallback/);
 
   const headScript = [...html.matchAll(/<script\b[^>]*>([^]*?)<\/script>/g)]
     .find(([, code]) => code.includes('--svg-scrim-opacity'))?.[1];
@@ -394,4 +400,149 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
   assert.equal(incognito.styles.get('--svg-scrim-opacity'), '0.8');
   assert.equal(incognito.root.hasAttribute('data-toc-collapsed'), true);
   assert.equal(incognito.tocFoldBtn.getAttribute('aria-checked'), 'false');
+});
+
+test('theme toggle uses synchronized View Transition and guards rapid clicks', async () => {
+  const typographyRaw = read('src/scripts/typography.ts');
+  assert.doesNotMatch(
+    typographyRaw,
+    /startViewTransition[\s\S]*requestAnimationFrame/,
+    'startViewTransition callback must never await requestAnimationFrame (Chromium pauses rAF during DOM update)',
+  );
+
+  const storageKeysSrc = ts.transpileModule(read('src/lib/storage-keys.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const storageExports = {};
+  runInNewContext(storageKeysSrc, { exports: storageExports });
+
+  const scriptSrc = ts.transpileModule(typographyRaw, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+  const store = new Map();
+  const classes = new Set();
+  let clickHandler = null;
+  const root = {
+    dataset: { themeMode: 'light', theme: 'light' },
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (c) => classes.delete(c),
+      contains: (c) => classes.has(c),
+    },
+    style: { setProperty: () => {} },
+    setAttribute: () => {},
+    toggleAttribute: () => {},
+    hasAttribute: () => false,
+  };
+  const themeBtn = {
+    setAttribute: () => {},
+    addEventListener: (ev, cb) => {
+      if (ev === 'click') clickHandler = cb;
+    },
+  };
+  const vtCalls = [];
+  const document = {
+    documentElement: root,
+    querySelectorAll: () => [],
+    querySelector: (sel) => (sel === '[data-theme-cycle]' ? themeBtn : null),
+    addEventListener: () => {},
+    startViewTransition: (cb) => {
+      let resolveFinished;
+      let rejectFinished;
+      let rejectReady;
+      const finished = new Promise((res, rej) => {
+        resolveFinished = res;
+        rejectFinished = rej;
+      });
+      const ready = new Promise((_, rej) => {
+        rejectReady = rej;
+      });
+      const updateCallbackDone = Promise.resolve().then(() => cb());
+      const entry = { resolveFinished, rejectFinished, rejectReady, ready, updateCallbackDone };
+      vtCalls.push(entry);
+      return { finished, ready, updateCallbackDone };
+    },
+  };
+
+  runInNewContext(scriptSrc, {
+    document,
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+    },
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+    setTimeout,
+    navigator: { userAgent: 'Mozilla/5.0' },
+    exports: {},
+    require: (id) => (id.includes('storage-keys') ? storageExports : {}),
+  });
+
+  // 1st click: light -> dark
+  clickHandler();
+  assert.equal(vtCalls.length, 1);
+  assert.equal(classes.has('theme-switching'), true);
+  await vtCalls[0].updateCallbackDone;
+  assert.equal(root.dataset.theme, 'dark');
+  assert.equal(classes.has('theme-switching'), true, 'remains active until transition finishes');
+
+  // 2nd rapid click before 1st finishes: dark -> system (resolves light)
+  clickHandler();
+  assert.equal(vtCalls.length, 2);
+  await vtCalls[1].updateCallbackDone;
+  assert.equal(root.dataset.theme, 'light');
+
+  // Stale 1st transition rejects/cancels — must NOT clear active 2nd theme-switching or emit unhandled rejections
+  vtCalls[0].rejectReady(new Error('skipped'));
+  vtCalls[0].rejectFinished(new Error('aborted'));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(classes.has('theme-switching'), true);
+
+  // Latest transition finishes — clears theme-switching cleanly
+  vtCalls[1].rejectReady(new Error('resolved-path'));
+  vtCalls[1].resolveFinished();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(classes.has('theme-switching'), false);
+
+  // Fallback path when document.startViewTransition is absent
+  const fallbackClasses = new Set();
+  let fallbackClick = null;
+  let scheduledRemove = null;
+  const fallbackRoot = {
+    dataset: { themeMode: 'light', theme: 'light' },
+    classList: {
+      add: (c) => fallbackClasses.add(c),
+      remove: (c) => fallbackClasses.delete(c),
+    },
+    style: { setProperty: () => {} },
+    setAttribute: () => {},
+    toggleAttribute: () => {},
+    hasAttribute: () => false,
+  };
+  const fallbackBtn = {
+    setAttribute: () => {},
+    addEventListener: (ev, cb) => {
+      if (ev === 'click') fallbackClick = cb;
+    },
+  };
+  runInNewContext(scriptSrc, {
+    document: {
+      documentElement: fallbackRoot,
+      querySelectorAll: () => [],
+      querySelector: (sel) => (sel === '[data-theme-cycle]' ? fallbackBtn : null),
+      addEventListener: () => {},
+    },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+    setTimeout: (fn) => { scheduledRemove = fn; return 1; },
+    clearTimeout: () => {},
+    navigator: { userAgent: 'Mozilla/5.0' },
+    exports: {},
+    require: (id) => (id.includes('storage-keys') ? storageExports : {}),
+  });
+  fallbackClick();
+  assert.equal(fallbackRoot.dataset.theme, 'dark');
+  assert.equal(fallbackClasses.has('theme-switching-fallback'), true);
+  scheduledRemove();
+  assert.equal(fallbackClasses.has('theme-switching-fallback'), false);
 });

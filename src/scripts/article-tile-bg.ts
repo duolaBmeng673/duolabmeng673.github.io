@@ -25,6 +25,36 @@ function initArticleFixedTileBg() {
   // Fresh random seed per page visit so no two visits or regions repeat periodically
   const seed = (Math.random() * 0x7fffffff) | 0;
 
+  interface TilePalette {
+    baseColor: string;
+    baseAlpha: number;
+    tier1Alpha: number;
+    tier2Alpha: number;
+    tier3Alpha: number;
+  }
+
+  const readNum = (style: CSSStyleDeclaration, name: string, fallback: number): number => {
+    const n = Number.parseFloat(style.getPropertyValue(name));
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  };
+
+  const syncPalette = (): TilePalette => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const style = getComputedStyle(canvas);
+    const strength = readNum(style, '--article-tile-strength', 1);
+    const rawRgb = style.getPropertyValue('--article-tile-rgb').trim();
+    const baseColor = rawRgb || (isDark ? '255, 255, 255' : '18, 18, 23');
+    return {
+      baseColor,
+      baseAlpha: readNum(style, '--article-tile-base', isDark ? 0.012 : 0.011) * strength,
+      tier1Alpha: readNum(style, '--article-tile-tier1', isDark ? 0.017 : 0.015) * strength,
+      tier2Alpha: readNum(style, '--article-tile-tier2', isDark ? 0.022 : 0.018) * strength,
+      tier3Alpha: readNum(style, '--article-tile-tier3', isDark ? 0.026 : 0.021) * strength,
+    };
+  };
+
+  let palette = syncPalette();
+
   const draw = () => {
     const rect = canvas.getBoundingClientRect();
     const width = Math.max(1, Math.ceil(rect.width));
@@ -36,12 +66,7 @@ function initArticleFixedTileBg() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const isDark = document.documentElement.dataset.theme === 'dark';
-    const baseColor = isDark ? '255, 255, 255' : '18, 18, 23';
-    const baseAlpha = isDark ? 0.022 : 0.017;
-    const tier1Alpha = isDark ? 0.044 : 0.032;
-    const tier2Alpha = isDark ? 0.068 : 0.048;
-    const tier3Alpha = isDark ? 0.096 : 0.066;
+    const { baseColor, baseAlpha, tier1Alpha, tier2Alpha, tier3Alpha } = palette;
 
     const cols = Math.ceil(width / CELL);
     const rows = Math.ceil(height / CELL);
@@ -86,16 +111,21 @@ function initArticleFixedTileBg() {
     paintTier(tier3, tier3Alpha);
   };
 
-  const themeObserver = new MutationObserver(draw);
+  const refreshAndDraw = () => {
+    palette = syncPalette();
+    draw();
+  };
+
+  const themeObserver = new MutationObserver(refreshAndDraw);
   themeObserver.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme'],
   });
 
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(draw).observe(canvas);
+    new ResizeObserver(refreshAndDraw).observe(canvas);
   } else {
-    window.addEventListener('resize', draw, { passive: true });
+    window.addEventListener('resize', refreshAndDraw, { passive: true });
   }
 
   draw();

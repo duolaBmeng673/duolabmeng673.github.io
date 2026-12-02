@@ -65,18 +65,64 @@ const applyTocFold = (notify = false) => {
   }
 };
 const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-let themeAnimTimer = 0;
-const applyTheme = (animate = false) => {
-  const resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
-  const changed = root.dataset.theme !== resolved;
-  if (animate && changed && typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
-    root.classList?.add('theme-switching');
-    window.clearTimeout(themeAnimTimer);
-    themeAnimTimer = window.setTimeout(() => root.classList?.remove('theme-switching'), 420);
+const reduceMotionMedia = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+let themeTransitionSeq = 0;
+let fallbackAnimTimer: ReturnType<typeof setTimeout> | undefined;
+const nextMacrotask = () => new Promise<void>((resolve) => {
+  if (typeof setTimeout === 'function') {
+    setTimeout(resolve, 0);
+  } else {
+    resolve();
   }
+});
+const commitTheme = (resolved: 'dark' | 'light') => {
   root.dataset.theme = resolved;
   root.dataset.themeMode = mode;
   if (themeMeta) themeMeta.content = resolved === 'dark' ? '#08070c' : '#f7f6f2';
+};
+const triggerFallbackTransition = () => {
+  if (typeof setTimeout !== 'function') return;
+  root.classList?.add('theme-switching-fallback');
+  if (typeof clearTimeout === 'function') clearTimeout(fallbackAnimTimer);
+  fallbackAnimTimer = setTimeout(() => root.classList?.remove('theme-switching-fallback'), 420);
+};
+const applyTheme = (animate = false) => {
+  const resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
+  const changed = root.dataset.theme !== resolved;
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void | Promise<void>) => {
+      updateCallbackDone?: Promise<void>;
+      ready?: Promise<void>;
+      finished?: Promise<void>;
+    };
+  };
+  if (animate && changed && !reduceMotionMedia?.matches && typeof doc.startViewTransition === 'function') {
+    const seq = ++themeTransitionSeq;
+    root.classList?.add('theme-switching');
+    try {
+      const vt = doc.startViewTransition(async () => {
+        commitTheme(resolved);
+        // Flush MutationObserver microtasks and one macrotask for React MessageChannel effects
+        // without awaiting animation frames, which Chromium pauses during ViewTransition DOM update.
+        await Promise.resolve();
+        await nextMacrotask();
+      });
+      Promise.resolve(vt?.updateCallbackDone).catch(() => {});
+      Promise.resolve(vt?.ready).catch(() => {});
+      Promise.resolve(vt?.finished)
+        .catch(() => {})
+        .finally(() => {
+          if (seq === themeTransitionSeq) root.classList?.remove('theme-switching');
+        });
+      return;
+    } catch {
+      if (seq === themeTransitionSeq) root.classList?.remove('theme-switching');
+    }
+  }
+  if (animate && changed && !reduceMotionMedia?.matches) {
+    triggerFallbackTransition();
+  }
+  commitTheme(resolved);
 };
 sizes.forEach((button) => button.addEventListener('click', () => {
   settings.size = button.dataset.fontSize as FontSize;
