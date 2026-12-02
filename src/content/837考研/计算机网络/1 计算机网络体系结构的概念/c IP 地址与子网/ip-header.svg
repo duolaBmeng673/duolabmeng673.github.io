@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 724" width="720" height="724" role="img">
+  <title>IPv4 与 IPv6 首部结构对比</title>
+  <desc>展示 IPv4（含 0~31 位标尺、20 字节固定首部与可选选项及数据）与 IPv6（固定 40 字节基本首部），按长度类、分片类、TTL/跳数限制、协议/下一报头、首部检验和与地址类进行语义配色。</desc>
+  <g font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif">
+    <!-- Section Title: IPv4 + Bit Ruler -->
+    <text x="8" y="25" text-anchor="start" font-size="16" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="2" stroke-linejoin="round">IPv4 首部</text>
+    <g font-size="15" font-weight="400" fill="#4b5563" paint-order="stroke" stroke="#f7f6f2" stroke-width="2" stroke-linejoin="round">
+      <text x="8" y="48" text-anchor="start">0</text>
+      <text x="322" y="48" text-anchor="end">15</text>
+      <text x="338" y="48" text-anchor="start">16</text>
+      <text x="620" y="48" text-anchor="end">31</text>
+    </g>
+    <line x1="330" y1="36" x2="330" y2="52" stroke="#94a3b8" stroke-width="1"/>
+
+    <!-- IPv4 Row 1 (y=60, h=62): x=8..620 (total 612) -->
+    <rect x="8" y="60" width="94" height="62" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="55" y="85" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">4位</text>
+    <text x="55" y="107" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2937">版本</text>
+
+    <rect x="106" y="60" width="94" height="62" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="153" y="85" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">4位</text>
+    <text x="153" y="107" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">首部长度</text>
+
+    <rect x="204" y="60" width="124" height="62" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="266" y="85" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2937">8位服务类型</text>
+    <text x="266" y="107" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">(TOS)</text>
+
+    <rect x="332" y="60" width="288" height="62" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="476" y="97" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">16位总长度(字节数)</text>
+
+    <!-- IPv4 Row 2 (y=126, h=62) -->
+    <rect x="8" y="126" width="320" height="62" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="168" y="163" text-anchor="middle" font-size="15" font-weight="600" fill="#92400e">16位标识</text>
+
+    <rect x="332" y="126" width="66" height="62" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="365" y="151" text-anchor="middle" font-size="15" font-weight="600" fill="#92400e">3位</text>
+    <text x="365" y="173" text-anchor="middle" font-size="15" font-weight="600" fill="#92400e">标志</text>
+
+    <rect x="402" y="126" width="218" height="62" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="511" y="163" text-anchor="middle" font-size="15" font-weight="600" fill="#92400e">13位片偏移</text>
+
+    <!-- IPv4 Row 3 (y=192, h=62) -->
+    <rect x="8" y="192" width="158" height="62" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+    <text x="87" y="217" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b">8位生存时间</text>
+    <text x="87" y="239" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b">(TTL)</text>
+
+    <rect x="170" y="192" width="158" height="62" rx="8" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="249" y="229" text-anchor="middle" font-size="15" font-weight="600" fill="#115e59">8位协议</text>
+
+    <rect x="332" y="192" width="288" height="62" rx="8" fill="#f8fafc" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="476" y="217" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b">16位首部检验和</text>
+    <text x="476" y="239" text-anchor="middle" font-size="15" font-weight="400" fill="#991b1b">(IPv6 取消)</text>
+
+    <!-- IPv4 Row 4 & 5: Addresses -->
+    <rect x="8" y="258" width="612" height="42" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="314" y="285" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">32位源IP地址</text>
+
+    <rect x="8" y="304" width="612" height="42" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="314" y="331" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">32位目的IP地址</text>
+
+    <!-- IPv4 Right Dimension Label -->
+    <path d="M624 60 H632 V346 H624" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+    <g font-size="15" text-anchor="middle" paint-order="stroke" stroke="#f7f6f2" stroke-width="2" stroke-linejoin="round">
+      <text x="676" y="182" font-weight="600" fill="#1f2937">20 字节</text>
+      <text x="676" y="204" font-weight="400" fill="#4b5563">（选项最大</text>
+      <text x="676" y="226" font-weight="400" fill="#4b5563">到 60）</text>
+    </g>
+
+    <!-- IPv4 Row 6 & 7: Opaque Neutral Cards for Options + Data -->
+    <rect x="8" y="350" width="612" height="42" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="314" y="377" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">选项(如果有)</text>
+
+    <rect x="8" y="396" width="612" height="46" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="314" y="425" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">数 据</text>
+
+    <!-- Section Title: IPv6 -->
+    <text x="8" y="472" text-anchor="start" font-size="16" font-weight="600" fill="#1f2937" paint-order="stroke" stroke="#f7f6f2" stroke-width="2" stroke-linejoin="round">IPv6 首部</text>
+
+    <!-- IPv6 Row 1 (y=484, h=62) -->
+    <rect x="8" y="484" width="94" height="62" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="55" y="509" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2937">VER</text>
+    <text x="55" y="531" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">(4 位)</text>
+
+    <rect x="106" y="484" width="146" height="62" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="179" y="509" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2937">流量等级</text>
+    <text x="179" y="531" text-anchor="middle" font-size="15" font-weight="400" fill="#4b5563">(8 位)</text>
+
+    <rect x="256" y="484" width="364" height="62" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="438" y="521" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2937">流标签(20 位)</text>
+
+    <!-- IPv6 Row 2 (y=550, h=62) -->
+    <rect x="8" y="550" width="320" height="62" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="168" y="587" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">载荷长度(16 位)</text>
+
+    <rect x="332" y="550" width="142" height="62" rx="8" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+    <text x="403" y="575" text-anchor="middle" font-size="15" font-weight="600" fill="#115e59">下一报头</text>
+    <text x="403" y="597" text-anchor="middle" font-size="15" font-weight="400" fill="#115e59">(8 位)</text>
+
+    <rect x="478" y="550" width="142" height="62" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+    <text x="549" y="575" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b">跳数限制</text>
+    <text x="549" y="597" text-anchor="middle" font-size="15" font-weight="600" fill="#991b1b">(8 位)</text>
+
+    <!-- IPv6 Row 3 & 4: 128-bit Addresses -->
+    <rect x="8" y="616" width="612" height="48" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="314" y="646" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">源地址(128 位)</text>
+
+    <rect x="8" y="668" width="612" height="48" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="314" y="698" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2937">目标地址(128 位)</text>
+
+    <!-- IPv6 Right Dimension Label -->
+    <path d="M624 484 H632 V716 H624" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+    <g font-size="15" text-anchor="middle" paint-order="stroke" stroke="#f7f6f2" stroke-width="2" stroke-linejoin="round">
+      <text x="676" y="594" font-weight="600" fill="#1f2937">固定</text>
+      <text x="676" y="616" font-weight="600" fill="#1f2937">40 字节</text>
+    </g>
+  </g>
+</svg>

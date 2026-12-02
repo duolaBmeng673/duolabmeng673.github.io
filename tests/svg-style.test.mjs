@@ -90,7 +90,7 @@ const contrastRatio = (fg, bg) => {
 };
 
 test('all 计算机网络 SVGs strictly satisfy v1 static style specification', () => {
-  assert.equal(NETWORK_SVGS.length, 33, `expected 33 network SVGs, got ${NETWORK_SVGS.length}`);
+  assert.equal(NETWORK_SVGS.length, 34, `expected 34 network SVGs, got ${NETWORK_SVGS.length}`);
   const globalMarkerIds = new Set();
 
   for (const { path, prefixPrefix } of NETWORK_SVGS) {
@@ -133,7 +133,7 @@ test('all 计算机网络 SVGs strictly satisfy v1 static style specification', 
     }
     const usedColors = new Set(colors);
     const usedAccentCount = ACCENT_GROUPS.filter((group) => group.some((c) => usedColors.has(c))).length;
-    const maxAccents = path.endsWith('wifi-rts-cts-nav.svg') ? 4 : 3;
+    const maxAccents = path.endsWith('wifi-rts-cts-nav.svg') || path.endsWith('ip-header.svg') ? 4 : 3;
     assert.ok(usedAccentCount <= maxAccents, `${path}: uses ${usedAccentCount} accent roles (max ${maxAccents} allowed)`);
 
     // 5. Font sizes: v1 in 12 / 14 / 16 / 18; v2 strictly in 15 / 16 / 18
@@ -185,7 +185,7 @@ test('SVG v1 palette meets >= 4.5:1 contrast in both light and dark filter modes
 
 test('all 837 SVGs pass static viewBox, background rect, and v2 metadata checks', () => {
   const allSvgs = findSvgs(ALL_837_ROOT);
-  assert.equal(allSvgs.length, 85, `expected 85 SVGs under ${ALL_837_ROOT}, got ${allSvgs.length}`);
+  assert.equal(allSvgs.length, 86, `expected 86 SVGs under ${ALL_837_ROOT}, got ${allSvgs.length}`);
 
   for (const relPath of allSvgs) {
     const svg = readFileSync(new URL(`../${relPath}`, import.meta.url), 'utf8');

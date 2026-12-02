@@ -245,6 +245,8 @@
   "持续连接": "protocol",
   "HTTP 报文结构": "struct",
   "状态码": "concept",
+  "FTP": "protocol",
+  "P2P": "concept",
   "层次域名空间": "struct",
   "域名服务器": "struct",
   "递归查询": "protocol",

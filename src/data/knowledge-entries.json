@@ -37,7 +37,7 @@
   "cn-message-switching": {"section": "1.a", "knowledgeTags": ["报文交换", "分组交换", "存储转发", "四类时延", "时延带宽积"]},
   "cn-tcp-ip-architecture": {"section": "1.b", "knowledgeTags": ["OSI 七层模型", "TCP/IP 体系结构", "协议分层", "沙漏模型"]},
   "cn-ip-address-subnet": {"section": "1.c", "knowledgeTags": ["IPv4 分类地址", "子网掩码", "CIDR", "路由聚合", "最长前缀匹配"]},
-  "cn-web-http": {"section": "2.a", "knowledgeTags": ["HTTP 协议", "非持续连接", "持续连接", "HTTP 报文结构", "状态码"]},
+  "cn-web-http": {"section": "2.a", "knowledgeTags": ["HTTP 协议", "非持续连接", "持续连接", "HTTP 报文结构", "状态码", "FTP", "P2P", "端口号"]},
   "cn-dns": {"section": "2.b", "knowledgeTags": ["层次域名空间", "域名服务器", "递归查询", "迭代查询", "DNS 缓存"]},
   "cn-smtp": {"section": "2.c", "knowledgeTags": ["SMTP", "POP3", "IMAP", "MIME", "邮件格式"]},
   "cn-udp": {"section": "3.a", "knowledgeTags": ["复用与分用", "端口号", "UDP 首部", "伪首部检验和"]},
