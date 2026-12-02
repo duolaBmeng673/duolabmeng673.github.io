@@ -21,8 +21,6 @@
      - **`/about/` 同日功能更新二次封顶**：同日多次 `site` 提交在计算格子颜色深浅（`level`）与封顶计数时**最多计 `1` 次**，旁侧明细面板仍保留当日全部提交；顶部“功能更新”标签以 `data-capped-count` / `data-raw-count` 并列标注两个口径。其余四类不封顶。
    - **过滤集中管理**：琐碎提交（合并、机器人、revert 对消、维护前缀、纯空白、极短 `.md` 勘误）由 [heatmap-filter.ts](../src/config/heatmap-filter.ts) 统一过滤，详见 [热力图过滤规则](heatmap-filter.md)。
 
-> 注：历史手工文件 [src/data/activities.ts](../src/data/activities.ts) 不再参与构建聚合，保留仅供历史追溯。
-
 ---
 
 ## 2. 浅克隆保护与 CI 部署要求
