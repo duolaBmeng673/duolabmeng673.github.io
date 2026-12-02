@@ -14,7 +14,7 @@
 
 【已核实】三个学习模块的实际源目录分别是 [信息安全导论考点问题总结](../src/content/837考研/信息安全导论/信息安全导论考点问题总结/)、[网络安全基础考点笔记总结](../src/content/837考研/网络安全基础考点笔记总结/) 与 [计算机网络](../src/content/837考研/计算机网络/)；模块归属最终由 `subject` 元数据决定。代码依据：[src/lib/study.ts](../src/lib/study.ts)。
 
-【已核实】根目录汇总文件、`article/`、论文集合中的嵌套旧归档不在上述加载范围；不要把“文件存在”当成“已发布”。依据：[src/content.config.ts](../src/content.config.ts)、[.gitignore](../.gitignore)。
+【已核实】根目录汇总文件、论文集合中的嵌套旧归档不在上述加载范围；不要把“文件存在”当成“已发布”。依据：[src/content.config.ts](../src/content.config.ts)、[.gitignore](../.gitignore)。
 
 ## 已核实的 Front Matter
 
