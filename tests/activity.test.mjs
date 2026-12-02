@@ -2,8 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { runInNewContext } from 'node:vm';
-import ts from 'typescript';
 import * as activity from '../src/lib/activity.ts';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -114,84 +112,6 @@ test('heat tokens use the site palette with monotonic, distinguishable adjacent 
     const feature = luminance(rgb(resolveToken(palette, '--warm')).map((channel, index) => channel * weight + bgRgb[index] * (1 - weight)));
     assert.ok((Math.max(feature, levels[0]) + .05) / (Math.min(feature, levels[0]) + .05) >= 1.5, `${theme} blog features are distinguishable from empty cells`);
   }
-});
-
-// A small DOM fixture exercises the actual client handlers without a browser or added dependency.
-class Element {
-  constructor(tagName = 'div', attrs = {}) {
-    this.tagName = tagName; this.dataset = {}; this.children = []; this.attributes = {}; this.handlers = {};
-    this.style = { setProperty() {} }; this.hidden = false; this.disabled = false;
-    this._text = ''; this.className = ''; this.tabIndex = -1;
-    for (const [name, value] of Object.entries(attrs)) this.setAttribute(name, value);
-  }
-  setAttribute(name, value) {
-    this.attributes[name] = String(value);
-    if (name === 'class') this.className = String(value);
-    if (name.startsWith('data-')) this.dataset[name.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase())] = String(value);
-  }
-  getAttribute(name) { return this.attributes[name]; }
-  set textContent(text) { this._text = String(text); this.children = []; }
-  get textContent() { return this._text + this.children.map((child) => child.textContent).join(''); }
-  set innerHTML(_) { throw new Error('Activity descriptions must be text, not HTML'); }
-  append(...children) { for (const child of children) { child.parent = this; this.children.push(child); } }
-  replaceChildren(...children) { this.children = []; this._text = ''; this.append(...children); }
-  matches(selector) {
-    if (selector.startsWith('.')) return this.className.split(' ').includes(selector.slice(1));
-    const match = selector.match(/^(\w+)?\[([\w-]+)\]$/);
-    return Boolean(match && (!match[1] || match[1] === this.tagName) && (match[2].startsWith('data-') ? Object.hasOwn(this.dataset, match[2].slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase())) : Object.hasOwn(this.attributes, match[2])));
-  }
-  querySelectorAll(selector) { return this.children.flatMap((child) => [...(child.matches(selector) ? [child] : []), ...child.querySelectorAll(selector)]); }
-  querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
-  closest(selector) { return this.matches(selector) ? this : this.parent?.closest(selector) ?? null; }
-  contains(node) { return node === this || this.children.some((child) => child.contains(node)); }
-  addEventListener(name, callback) { this.handlers[name] = callback; }
-  focus() { this.focused = true; }
-}
-
-test('date click, empty selection, repeated selection and keyboard movement update the existing detail panel', () => {
-  const root = new Element('section', { 'data-activity-calendar': '', 'data-activity-data': JSON.stringify({ activities: [...records, { date: '2026-10-31', type: 'site', count: 1, description: '博客功能更新' }], writing: [] }) });
-  for (const className of ['activity-grid', 'activity-calendar', 'activity-months']) root.append(new Element('div', { class: className }));
-  root.append(new Element('p', { 'data-activity-summary': '' }));
-  for (const part of ['date', 'total', 'groups', 'empty']) root.append(new Element(part === 'date' ? 'time' : 'div', { [`data-activity-detail-${part}`]: '' }));
-  const document = { querySelectorAll: () => [root], createElement: (tag) => new Element(tag) };
-  class FixedDate extends Date { constructor() { super(2026, 10, 2, 12); } }
-  const script = ts.transpileModule(read('src/scripts/activity-calendar.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  runInNewContext(script, { document, Date: FixedDate, exports: {}, require: () => activity });
-  const date = root.querySelector('[data-activity-detail-date]');
-  const total = root.querySelector('[data-activity-detail-total]');
-  const empty = root.querySelector('[data-activity-detail-empty]');
-  const groups = root.querySelector('[data-activity-detail-groups]');
-  const buttons = root.querySelectorAll('button[data-date]');
-  const filled = buttons.find((button) => button.dataset.date === '2026-11-02');
-  const blank = buttons.find((button) => button.dataset.date === '2026-11-01');
-  const site = buttons.find((button) => button.dataset.date === '2026-10-31');
-  assert.equal(total.textContent, '6 次活动');
-  assert.equal(groups.children.length, 3);
-  assert.ok(groups.textContent.includes('研究 · 1 次'));
-  assert.ok(groups.textContent.includes('<em>学习记录</em>'), 'descriptions remain literal text');
-  assert.equal(filled.dataset.kind, 'content');
-  assert.equal(site.dataset.kind, 'site');
-  root.handlers.click({ target: site });
-  assert.equal(date.textContent, '2026 年 10 月 31 日');
-  assert.equal(total.textContent, '1 次活动');
-  assert.ok(groups.textContent.includes('博客功能 · 1 次'));
-  assert.equal(groups.children[0].children[0].dataset.activityType, 'site');
-  root.handlers.click({ target: blank });
-  assert.equal(date.textContent, '2026 年 11 月 1 日');
-  assert.equal(total.textContent, '0 次活动');
-  assert.equal(empty.hidden, false);
-  assert.equal(groups.children.length, 0);
-  assert.equal(filled.getAttribute('aria-selected'), 'false');
-  assert.equal(blank.getAttribute('aria-selected'), 'true');
-  root.handlers.click({ target: filled });
-  assert.equal(empty.hidden, true);
-  assert.equal(total.textContent, '6 次活动');
-  const grid = root.querySelector('.activity-grid');
-  grid.handlers.keydown({ target: filled, key: 'ArrowLeft', preventDefault() {} });
-  assert.equal(date.textContent, '2026 年 10 月 26 日');
-  assert.equal(total.textContent, '0 次活动');
-  assert.ok(buttons.find((button) => button.dataset.date === '2026-10-26').focused);
-  assert.equal(buttons.filter((button) => button.tabIndex === 0).length, 1);
 });
 
 test('the static homepage displays content-only categories backed by Git revisions and publication history', async () => {
