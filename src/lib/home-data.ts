@@ -1,10 +1,7 @@
-import { render } from 'astro:content';
 import { siteConfig } from '../config';
 import { buildActivityDataset } from './activity-data';
 import { type ActivityRecord } from './activity';
 import { getAllPosts, getPostHref, getPostTitle, type BlogPost } from './blog';
-import { enrichHeadingsWithMath, stripHeadingBadge } from '../plugins/heading-tokens.mjs';
-import { studyModules } from './study';
 
 export interface PresetNoteItem {
   date: string;
@@ -40,33 +37,6 @@ export interface HeatmapItemPayload {
   description: string;
 }
 
-export interface DailyReviewItem {
-  question: string;
-  isExam: boolean;
-  subject: string;
-  noteTitle: string;
-  href: string;
-}
-
-export interface DailyReviewData {
-  buildDate: string;
-  initialIndex: number;
-  items: DailyReviewItem[];
-}
-
-export function pickDailyReviewIndex(dateStr: string, length: number): number {
-  if (length <= 1) return 0;
-  let hash = 2166136261;
-  for (let i = 0; i < dateStr.length; i += 1) {
-    hash ^= dateStr.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0) % length;
-}
-
-const EXAM_HEADING_RE = /[（(【\[]\s*原题\s*[）)】\]]/;
-const QUESTION_END_RE = /[？?]\s*$/;
-
 function formatSlashDate(date: Date) {
   return date.toISOString().slice(0, 10).replace(/-/g, '/');
 }
@@ -84,16 +54,6 @@ export async function getHomePageData() {
   const researchPosts = posts.filter((post) => post.data.category === 'Research');
   const csPosts = posts.filter((post) => post.data.category === 'Computer Science');
   const studyPosts = posts.filter((post) => post.collection === 'study_notes');
-
-  const infoSecPosts = studyPosts
-    .filter((post) => post.collection === 'study_notes' && post.data.subject === '信息安全导论')
-    .sort((a, b) => (a.collection === 'study_notes' && b.collection === 'study_notes' ? a.data.order - b.data.order : 0));
-  const netSecPosts = studyPosts
-    .filter((post) => post.collection === 'study_notes' && post.data.subject === '网络安全基础')
-    .sort((a, b) => (a.collection === 'study_notes' && b.collection === 'study_notes' ? a.data.order - b.data.order : 0));
-  const cnPosts = studyPosts
-    .filter((post) => post.collection === 'study_notes' && post.data.subject === '计算机网络')
-    .sort((a, b) => (a.collection === 'study_notes' && b.collection === 'study_notes' ? a.data.order - b.data.order : 0));
 
   const presets: StagePreset[] = [
     {
@@ -192,65 +152,15 @@ export async function getHomePageData() {
   const latestActiveDate = combinedItems[0]?.date ?? buildDate;
   const latestActiveEntries = combinedItems.filter((item) => item.date === latestActiveDate);
 
-  // Build deterministic review question pool from all public 837 study notes
-  const reviewPool: DailyReviewItem[] = [];
-  for (const post of [...infoSecPosts, ...netSecPosts, ...cnPosts]) {
-    if (post.collection !== 'study_notes') continue;
-    const { headings } = await render(post);
-    const enriched = enrichHeadingsWithMath(headings, post.body ?? '', post.data.title, post.data.shortTitle);
-    const postHref = getPostHref(post);
-    const noteTitle = getPostTitle(post);
-    const subjectTitle = studyModules[post.data.subject]?.title ?? post.data.subject;
-    for (const heading of enriched) {
-      if (heading.depth < 2 || heading.depth > 3) continue;
-      const isExam = EXAM_HEADING_RE.test(heading.text);
-      const clean = stripHeadingBadge(heading.text).trim();
-      if (!clean || (!isExam && !QUESTION_END_RE.test(clean))) continue;
-      reviewPool.push({
-        question: clean,
-        isExam,
-        subject: subjectTitle,
-        noteTitle,
-        href: `${postHref}#${heading.slug}`,
-      });
-    }
-  }
-
-  const dailyReview: DailyReviewData = {
-    buildDate,
-    initialIndex: pickDailyReviewIndex(buildDate, reviewPool.length),
-    items: reviewPool,
-  };
-
   return {
     site: siteConfig,
     totalCount: posts.length,
     presets,
     tracks: {
-      research: {
-        count: researchPosts.length,
-        items: researchPosts.slice(0, 3).map((post) => ({
-          href: getPostHref(post),
-          title: getPostTitle(post),
-          dateShort: post.data.pubDate.toISOString().slice(5, 10),
-        })),
-      },
-      cs: {
-        count: csPosts.length,
-        items: csPosts.slice(0, 3).map((post) => ({
-          href: getPostHref(post),
-          title: getPostTitle(post),
-          dateShort: post.data.pubDate.toISOString().slice(5, 10),
-        })),
-      },
-      study: {
-        count: studyPosts.length,
-        infoSecCount: infoSecPosts.length,
-        netSecCount: netSecPosts.length,
-        cnCount: cnPosts.length,
-      },
+      research: { count: researchPosts.length },
+      cs: { count: csPosts.length },
+      study: { count: studyPosts.length },
     },
-    dailyReview,
     heatmap: {
       buildDate,
       windowLabel: visibleSummary.windowLabel,

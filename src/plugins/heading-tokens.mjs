@@ -1,4 +1,3 @@
-export const BADGE_PREFIX = '（原题）';
 export const HEADING_BADGE_RE = /^(?:[（(【\[]\s*(?:原题|重点)\s*[）)】\]])\s*/;
 export const OPEN_BRACKET_RE = /^([（【「《『〈〔〖])/;
 

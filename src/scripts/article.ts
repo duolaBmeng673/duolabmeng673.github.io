@@ -381,25 +381,6 @@ document.querySelectorAll<HTMLAnchorElement>('.article-toc-mobile a').forEach((l
   scrollToHeadingLink(link, event);
 }));
 
-const chapterSwitchers = [...document.querySelectorAll<HTMLDetailsElement>('[data-chapter-switcher]')];
-if (chapterSwitchers.length) {
-  document.addEventListener('click', (event) => {
-    const target = event.target as Node | null;
-    chapterSwitchers.forEach((switcher) => {
-      if (switcher.open && target && !switcher.contains(target)) switcher.open = false;
-    });
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    chapterSwitchers.forEach((switcher) => {
-      if (!switcher.open) return;
-      event.preventDefault();
-      switcher.open = false;
-      switcher.querySelector<HTMLElement>('summary')?.focus();
-    });
-  });
-}
-
 const tocPanel = document.querySelector<HTMLElement>('[data-toc-panel]');
 if (tocPanel) {
   type TocView = 'toc' | 'modules' | 'tree';
