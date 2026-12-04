@@ -89,6 +89,7 @@
 .study-note-list .knowledge-entry:hover .knowledge-arrow,
 .study-note-list .knowledge-entry:has(.knowledge-title:is(:hover,:focus-visible)) .knowledge-arrow { color: var(--link); }
 .knowledge-tags { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; width: fit-content; }
+.knowledge-entry .knowledge-tags { pointer-events: none; }
 .knowledge-entry-content .knowledge-tags { margin-top: auto; width: 100%; }
 .knowledge-directory .tag, .knowledge-chip {
   --r: 6px;
@@ -104,7 +105,7 @@
   font-size: 12px;
   font-weight: 400;
   line-height: 1;
-  cursor: pointer;
+  cursor: inherit;
   transition: border-color var(--transition), background var(--transition), opacity var(--transition);
 }
 .knowledge-directory .tag::before, .knowledge-chip::before, .knowledge-swatch {
@@ -117,11 +118,10 @@
   background: var(--swatch);
   box-shadow: inset 0 0 0 1px rgba(18, 18, 24, .08);
 }
-.knowledge-directory .tag:hover, a.knowledge-chip:hover { border-color: var(--knowledge-selected); }
-.knowledge-directory .tag[aria-pressed="true"] { color: var(--btnt); background: var(--knowledge-selected); border-color: var(--knowledge-selected); }
+a.knowledge-chip { cursor: pointer; }
+a.knowledge-chip:hover { border-color: var(--knowledge-selected); }
 .knowledge-directory .tag.is-muted,
 .knowledge-tags .knowledge-chip.is-muted { opacity: .3; }
-.knowledge-directory .tag:focus-visible,
 .knowledge-tags .knowledge-chip:focus-visible { opacity: 1; }
 .knowledge-aside { position: fixed; right: 16px; bottom: 64px; z-index: 50; width: 170px; max-width: calc(100vw - 32px); }
 .knowledge-legend-panel { max-height: min(60vh, calc(100vh - var(--header-offset) - 96px)); max-height: min(60svh, calc(100svh - var(--header-offset) - 96px)); overflow-y: auto; padding: 8px; border: 1px solid var(--bd); border-radius: var(--r-card); background: var(--bg-elev); box-shadow: 0 0.75rem 2rem var(--sh); }

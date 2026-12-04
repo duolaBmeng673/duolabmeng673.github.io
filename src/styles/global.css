@@ -1199,16 +1199,6 @@ a.masthead-stat-card:hover { transform: translateY(-2px); border-color: var(--bd
   align-self: start;
   font-variant-numeric: tabular-nums;
 }
-.blog-tag-chip:hover {
-  border-color: var(--knowledge-selected);
-}
-.blog-tag-chip[aria-pressed="true"],
-.blog-tag-chip.is-active {
-  border-color: var(--ac);
-  background: var(--ac-soft);
-  color: var(--ac);
-  font-weight: var(--fw-m);
-}
 .blog-card .knowledge-entry-content {
   justify-content: flex-start;
   gap: 0.6rem;

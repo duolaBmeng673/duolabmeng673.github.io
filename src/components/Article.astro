@@ -118,7 +118,7 @@ const canRecall = Boolean(study && headings.some((heading) => heading.depth >= 2
           {post.data.subtitle && <p class="article-subtitle">{post.data.subtitle}</p>}
           {(!knowledgeTags.length || !study) && <p class="article-description">{post.data.description}</p>}
           <div class="article-meta-bar">
-            {knowledgeTags.length ? <KnowledgeChips tags={knowledgeTags} href={study ? getStudyModuleHref(study) : '/blog/'} /> : <div class="tag-list">{post.data.tags.map((tag) => <a href={`/blog/?tag=${encodeURIComponent(tag)}`}>{tag}</a>)}</div>}
+            {knowledgeTags.length ? <KnowledgeChips tags={knowledgeTags} /> : <div class="tag-list">{post.data.tags.map((tag) => <span>{tag}</span>)}</div>}
             <div class="article-meta"><time datetime={post.data.pubDate.toISOString()}>{formatPostDate(post.data.pubDate)}</time>{post.data.updatedDate && <><span aria-hidden="true">·</span><span>更新于 <time datetime={post.data.updatedDate.toISOString()}>{formatPostDate(post.data.updatedDate)}</time></span></>}{study?.data.syllabusSection && <><span aria-hidden="true">·</span><span>考纲 {study.data.syllabusSection}</span></>}</div>
           </div>
         </header>

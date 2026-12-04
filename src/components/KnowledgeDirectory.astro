@@ -17,26 +17,18 @@ const legendCategories = countKnowledgeCategories(
     <div class="archive-sentinel" data-knowledge-sentinel aria-hidden="true"></div>
     <aside class="knowledge-aside archive-tools" data-knowledge-controls aria-label="知识点类别图例" hidden>
       <div class="knowledge-legend-panel" id="knowledge-legend-panel">
-        <div class="knowledge-legend" role="group" aria-label="知识点类别高亮">
+        <div class="knowledge-legend" role="group" aria-label="知识点类别筛选">
           <button type="button" class="knowledge-cat-all is-active" data-knowledge-category-all aria-pressed="true">全部 <span>{Astro.props.posts.length}</span></button>
           {legendCategories.map((cat) => <button type="button" data-knowledge-category={cat.id} data-c={cat.id} aria-pressed="false"><span aria-hidden="true" class="knowledge-swatch"></span>{cat.label} <span class="knowledge-cat-count">{cat.count}</span></button>)}
         </div>
         <div class="knowledge-aside-right">
-          <div class="knowledge-selection" data-knowledge-selection hidden>
-            <p data-knowledge-status role="status" aria-live="polite"></p><span aria-hidden="true">·</span>
-            <button type="button" data-knowledge-clear>清除筛选</button>
-          </div>
           <p class="result-status" data-knowledge-total>{Astro.props.posts.length} 篇笔记</p>
         </div>
       </div>
     </aside>
   </>}
   <slot />
-  {enabled && !showLegend && <div class="knowledge-selection" data-knowledge-selection hidden>
-    <p data-knowledge-status role="status" aria-live="polite"></p><span aria-hidden="true">·</span>
-    <button type="button" data-knowledge-clear>清除筛选</button>
-  </div>}
-  {enabled && <p class="knowledge-empty" data-knowledge-empty hidden>没有同时包含这些标签的条目，请取消部分标签或清除筛选。</p>}
+  {enabled && <p class="knowledge-empty" data-knowledge-empty hidden>当前分类下暂无条目，请点击「全部」或切换其他分类。</p>}
   <slot name="footer" />
 </div>
 <script>import '../scripts/knowledge-directory';</script>

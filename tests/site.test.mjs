@@ -779,10 +779,12 @@ test('blog sticky year rail filters empty months and years cleanly', async () =>
   };
 
   const sampleRecords = [
-    { id: 'cs1', title: 'CS 2026', shortTitle: null, subtitle: null, description: 'd', category: 'Computer Science', subcategory: 'Algorithms', series: 'ACM / OJ', tags: [], knowledgeTags: [], date: '2026-10-09', href: '/blog/cs1/', body: '', searchText: 'cs 2026' },
-    { id: 'res1', title: 'Res 2025', shortTitle: null, subtitle: null, description: 'd', category: 'Research', subcategory: 'Paper Notes', series: 'LLM & Tables', tags: [], knowledgeTags: [], date: '2025-02-28', href: '/blog/res1/', body: '', searchText: 'res 2025' },
+    { id: 'cs1', title: 'CS 2026', shortTitle: null, subtitle: null, description: 'd', category: 'Computer Science', subcategory: 'Algorithms', series: 'ACM / OJ', tags: [], knowledgeTags: [{ name: 'BFS', category: 'algorithm' }], date: '2026-10-09', href: '/blog/cs1/', body: '', searchText: 'cs 2026' },
+    { id: 'res1', title: 'Res 2025', shortTitle: null, subtitle: null, description: 'd', category: 'Research', subcategory: 'Paper Notes', series: 'LLM & Tables', tags: [], knowledgeTags: [{ name: 'Transformer', category: 'model' }], date: '2025-02-28', href: '/blog/res1/', body: '', searchText: 'res 2025' },
   ];
   const categoryLinks = ['all', 'Computer Science', 'Research'].map((c) => makeEl({ dataset: { categoryFilter: c } }));
+  const legendButtons = ['algorithm', 'model'].map((c) => makeEl({ dataset: { blogCategory: c } }));
+  const tagChips = [{ c: 'algorithm' }, { c: 'model' }].map((d) => makeEl({ dataset: d }));
   const timelineRows = sampleRecords.map((r) => makeEl({ dataset: { id: r.id } }));
   const monthBands = sampleRecords.map((r, idx) => makeEl({
     dataset: { timelineMonthBand: r.date.slice(0, 7) },
@@ -798,8 +800,8 @@ test('blog sticky year rail filters empty months and years cleanly', async () =>
   const document = {
     querySelectorAll: (sel) => ({
       '[data-category-filter]': categoryLinks,
-      '[data-blog-category]': [],
-      '[data-blog-tag]': [],
+      '[data-blog-category]': legendButtons,
+      '.blog-tag-chip': tagChips,
       '[data-timeline-month-band]': monthBands,
       '[data-timeline-row]': timelineRows,
       '[data-timeline-year]': timelineYears,
@@ -833,6 +835,18 @@ test('blog sticky year rail filters empty months and years cleanly', async () =>
   clearFilters.dispatch('click');
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(monthBands.map((b) => b.hidden), [false, false]);
+
+  legendButtons[0].dispatch('click');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(monthBands.map((b) => b.hidden), [false, true]);
+  assert.equal(tagChips[0].classList.contains('is-muted'), false);
+  assert.equal(tagChips[1].classList.contains('is-muted'), true);
+  assert.equal(location.search, '?kcat=algorithm');
+
+  clearFilters.dispatch('click');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(monthBands.map((b) => b.hidden), [false, false]);
+  assert.equal(tagChips[1].classList.contains('is-muted'), false);
   assert.deepEqual(timelineYears.map((y) => y.hidden), [false, false]);
 });
 

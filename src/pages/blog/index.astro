@@ -60,12 +60,11 @@ const timeline = getYearlyTimeline(posts).map((yearGroup) => {
   <section class="archive-tools" aria-label="文章筛选与知识点类别">
     <div class="archive-bar">
       <nav class="filter-row" aria-label="一级分类"><a class="filter-button is-active" href="/blog/" data-category-filter="all" aria-current="true">全部 <span>{regularPosts.length}</span></a>{summaries.map((summary) => <a class="filter-button" href={`/blog/?category=${encodeURIComponent(summary.category)}`} data-category-filter={summary.category}>{summary.category === 'Computer Science' ? '算法题解' : taxonomyLabel(summary.category)} <span>{summary.count}</span></a>)}</nav>
-      <div class="knowledge-legend blog-legend" role="group" aria-label="知识点类别高亮">
+      <div class="knowledge-legend blog-legend" role="group" aria-label="知识点类别筛选">
         {legendCategories.map((cat) => <button type="button" class="blog-legend-btn" data-blog-category={cat.id} data-c={cat.id} aria-pressed="false"><span aria-hidden="true" class="knowledge-swatch"></span>{cat.label} <span class="knowledge-cat-count">{cat.count}</span></button>)}
       </div>
       <p class="result-status visually-hidden" data-result-status role="status" aria-live="polite">{regularPosts.length} 篇笔记</p>
     </div>
-    <p class="active-query active-tag" data-active-tag hidden><span data-tag-label></span><button type="button" data-clear-tag>清除标签</button></p>
     <p class="active-query" data-active-query hidden><span data-query-label></span><button type="button" data-clear-query>清除搜索</button></p>
   </section>
   <section class="timeline-view" data-timeline-view aria-label="按年份浏览文章">{timeline.map((year) => {
@@ -96,7 +95,7 @@ const timeline = getYearlyTimeline(posts).map((yearGroup) => {
                 <time class="chapter-code knowledge-code blog-date-pill" datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toISOString().slice(5, 10).replace('-', '.')}</time>
                 <div class="knowledge-entry-content">
                   <a class="knowledge-title" href={getPostHref(post)} aria-label={`阅读：${post.data.title}`}>{getPostTitle(post)}</a>
-                  {postTags.length > 0 && <div class="knowledge-tags" role="group" aria-label={`${getPostTitle(post)}的知识点标签`}>{postTags.map((kt) => <button type="button" class="knowledge-chip blog-tag-chip" data-c={kt.category} data-blog-tag={kt.name} data-knowledge-label={kt.name} aria-pressed="false">{kt.name}</button>)}</div>}
+                  {postTags.length > 0 && <div class="knowledge-tags" aria-label={`${getPostTitle(post)}的知识点标签`}>{postTags.map((kt) => <span class="knowledge-chip blog-tag-chip" data-c={kt.category} data-knowledge-label={kt.name}>{kt.name}</span>)}</div>}
                 </div>
                 <span class="knowledge-arrow" aria-hidden="true">→</span>
               </article>;

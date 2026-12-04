@@ -51,18 +51,14 @@ test('missing dictionary items fail together, unknown categories fail, unused la
   assert.throws(() => validateKnowledgeTags({ x: { section: '3.a', knowledgeTags: ['对称 Needham-Schroeder'] } }, dictionary), /缺少知识点标签/);
 });
 
-test('knowledge filters use intersection and round-trip exact labels without losing unrelated URL state', () => {
-  const selected = new Set(['挑战—应答', '对称 Needham–Schroeder']);
-  const href = filtering.writeKnowledgeFilter('https://example.com/study-notes/837/?view=outline#chapter', selected);
-  const url = new URL(href, 'https://example.com');
-  assert.deepEqual(filtering.readKnowledgeFilter(url.search), selected);
-  assert.equal(url.searchParams.get('view'), 'outline');
-  assert.equal(url.hash, '#chapter');
-  assert.equal(filtering.matchesKnowledgeTags(['挑战—应答'], selected), false);
-  assert.equal(filtering.matchesKnowledgeTags([...selected, '票据'], selected), true);
-  assert.equal(filtering.matchesKnowledgeTags([], new Set()), true);
-  assert.equal(filtering.matchesKnowledgeTags(['ACL'], filtering.readKnowledgeFilter('?tag=unknown')), false);
-  assert.equal(filtering.writeKnowledgeFilter('https://example.com/path/?tag=ACL&view=x#y', new Set()), '/path/?view=x#y');
+test('knowledge category filters preserve unrelated URL state and drop legacy tag params', () => {
+  assert.equal(filtering.readKnowledgeCategory('?category=struct'), 'struct');
+  assert.equal(filtering.readKnowledgeCategory('?category=unknown'), '');
+  assert.equal(filtering.matchesKnowledgeCategory(['concept', 'struct'], 'struct'), true);
+  assert.equal(filtering.matchesKnowledgeCategory(['concept'], 'struct'), false);
+  assert.equal(filtering.matchesKnowledgeCategory(['concept'], ''), true);
+  assert.equal(filtering.writeKnowledgeCategory('https://example.com/study-notes/837/?view=outline&tag=ACL#chapter', 'protocol'), '/study-notes/837/?view=outline&category=protocol#chapter');
+  assert.equal(filtering.writeKnowledgeCategory('https://example.com/path/?category=struct&view=x#y', ''), '/path/?view=x#y');
 });
 
 test('both modules and every chapter render exact chip labels as siblings of working article links', () => {
@@ -89,6 +85,7 @@ test('both modules and every chapter render exact chip labels as siblings of wor
       ids.add(id);
       const labels = [...row.matchAll(/data-t="([^"]+)"/g)].map((match) => match[1]);
       assert.deepEqual(labels, entries[id].knowledgeTags);
+      assert.doesNotMatch(row, /<button\b[^>]*data-t=/, 'card knowledge chips must be non-interactive spans');
       assert.equal((row.match(/<a\b/g) ?? []).length, 1);
       assert.ok(!/<a\b[^>]*>[^]*?<button[^]*?<\/a>/.test(row), 'no nested interactive controls');
       assert.ok(!row.includes('<small>'), `description replaced: ${id}`);
@@ -112,6 +109,7 @@ test('article headers and global post listings reuse the same knowledge labels w
     const header = html.match(/<header\b[^>]*class="article-header"[^]*?<\/header>/)?.[0];
     assert.ok(header && !header.includes('article-description'));
     assert.deepEqual([...header.matchAll(/data-knowledge-label="([^"]+)"/g)].map((match) => decode(match[1])), entry.knowledgeTags);
+    assert.doesNotMatch(header, /<a\b[^>]*class="knowledge-chip"/, 'article header chips must be non-clickable spans');
     assert.ok(!header.includes('class="tag-list"'), 'no duplicate legacy pills in the article header');
     assert.ok(html.includes(`name="description" content="${post.description.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`), 'SEO description retained');
     const row = [...archive.matchAll(/<article\b[^>]*data-timeline-row[^]*?<\/article>/g)].find(([row]) => row.includes(`href="${post.href}"`))?.[0];
@@ -151,12 +149,14 @@ test('all 18 technical posts have independent curated knowledgeTags rendered acr
 
     const timelineRow = [...archive.matchAll(/<article\b[^>]*data-timeline-row[^]*?<\/article>/g)].find(([block]) => block.includes(`href="${href}"`))?.[0];
     assert.ok(timelineRow && !timelineRow.includes('note-description') && !timelineRow.includes('note-taxonomy') && !timelineRow.includes('阅读笔记'));
-    assert.deepEqual([...timelineRow.matchAll(/data-blog-tag="([^"]+)"/g)].map((m) => decode(m[1])), entry.knowledgeTags);
+    assert.deepEqual([...timelineRow.matchAll(/data-knowledge-label="([^"]+)"/g)].map((m) => decode(m[1])), entry.knowledgeTags);
+    assert.doesNotMatch(timelineRow, /<button\b[^>]*class="knowledge-chip/, 'blog card chips must be non-interactive spans');
     assert.equal((timelineRow.match(/<a\b/g) ?? []).length, 1, 'no nested links in blog timeline card');
 
     const html = read(`dist${href}index.html`);
     const header = html.match(/<header\b[^>]*class="article-header"[^]*?<\/header>/)?.[0] ?? '';
     assert.deepEqual([...header.matchAll(/data-knowledge-label="([^"]+)"/g)].map((m) => decode(m[1])), entry.knowledgeTags);
+    assert.doesNotMatch(header, /<a\b[^>]*class="knowledge-chip"/, 'technical article header chips must be non-clickable spans');
   }
 
   const blogLegendIds = [...archive.matchAll(/data-blog-category="([^"]+)"/g)].map((m) => m[1]);
@@ -174,38 +174,43 @@ function control(dataset = {}) {
     get classList() { return { toggle: (name, value) => value ? this.classes.add(name) : this.classes.delete(name) }; },
   };
 }
-test('directory clicks toggle AND filters, legend only dims, clear and browser history restore state', () => {
-  const buttons = [control({ t: 'ACL', c: 'struct' }), control({ t: 'RBAC', c: 'model' }), control({ t: 'ACL', c: 'struct' })];
-  const rows = [['ACL', 'RBAC'], ['ACL'], []].map((tags) => control({ knowledgeTags: JSON.stringify(tags) }));
+test('directory category legend clicks filter rows and dim non-matching chips while card chips stay inert', () => {
+  const chips = [control({ t: 'ACL', c: 'struct' }), control({ t: 'RBAC', c: 'model' }), control({ t: 'DAC', c: 'model' })];
+  const rows = [['struct'], ['struct', 'model'], ['concept']].map((cats) => control({ knowledgeCategories: JSON.stringify(cats) }));
   const legends = [control({ knowledgeCategory: 'struct' }), control({ knowledgeCategory: 'model' })];
-  const selection = control(), status = control(), empty = control(), clear = control(), controls = control();
+  const allCategoryBtn = control();
+  const total = control(), empty = control(), controls = control();
   const root = {
-    querySelectorAll(selector) { return selector === '[data-knowledge-entry]' ? rows : selector === '[data-t]' ? buttons : selector === '[data-knowledge-category]' ? legends : []; },
-    querySelector(selector) { return { '[data-knowledge-selection]': selection, '[data-knowledge-status]': status, '[data-knowledge-empty]': empty, '[data-knowledge-clear]': clear, '[data-knowledge-controls]': controls }[selector]; },
+    querySelectorAll(selector) { return selector === '[data-knowledge-entry]' ? rows : selector === '[data-t]' ? chips : selector === '[data-knowledge-category]' ? legends : []; },
+    querySelector(selector) { return { '[data-knowledge-category-all]': allCategoryBtn, '[data-knowledge-total]': total, '[data-knowledge-empty]': empty, '[data-knowledge-controls]': controls }[selector] ?? null; },
   };
   const location = new URL('https://example.com/study-notes/837/?view=outline#chapter');
   const window = { addEventListener(name, fn) { this[name] = fn; } };
   const history = { pushState(_state, _title, path) { location.href = new URL(path, location).href; } };
   const script = ts.transpileModule(read('src/scripts/knowledge-directory.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   runInNewContext(script, { document: { querySelectorAll: () => [root] }, location, window, history, exports: {}, require: () => filtering });
-  buttons[0].handlers.click();
+  assert.equal(chips.every((chip) => !chip.handlers.click), true, 'card chips must not bind click handlers');
+  legends[0].handlers.click();
   assert.deepEqual(rows.map((row) => row.hidden), [false, false, true]);
-  assert.equal(buttons[2].attrs['aria-pressed'], 'true', 'duplicate labels synchronize');
-  buttons[1].handlers.click();
-  assert.deepEqual(rows.map((row) => row.hidden), [false, true, true]);
-  assert.equal(status.textContent, '已选 2 个标签');
-  assert.equal(location.searchParams.get('tag'), 'ACL,RBAC');
-  legends[0].handlers.click();
-  assert.equal(buttons[1].classes.has('is-muted'), true);
-  assert.deepEqual(rows.map((row) => row.hidden), [false, true, true]);
-  legends[0].handlers.click();
-  assert.equal(buttons[1].classes.has('is-muted'), false);
-  location.search = '?tag=unknown'; window.popstate();
-  assert.equal(empty.hidden, false);
-  clear.handlers.click();
-  assert.equal(selection.hidden, true);
+  assert.equal(chips[0].classes.has('is-muted'), false);
+  assert.equal(chips[1].classes.has('is-muted'), true);
+  assert.equal(total.textContent, '2 篇笔记');
+  assert.equal(location.searchParams.get('category'), 'struct');
+  legends[1].handlers.click();
+  assert.deepEqual(rows.map((row) => row.hidden), [true, false, true]);
+  assert.equal(chips[0].classes.has('is-muted'), true);
+  assert.equal(chips[1].classes.has('is-muted'), false);
+  assert.equal(total.textContent, '1 篇笔记');
+  assert.equal(location.searchParams.get('category'), 'model');
+  allCategoryBtn.handlers.click();
   assert.deepEqual(rows.map((row) => row.hidden), [false, false, false]);
-  assert.equal(legends[0].focused, true);
+  assert.equal(chips.every((chip) => !chip.classes.has('is-muted')), true);
+  assert.equal(total.textContent, '3 篇笔记');
+  assert.equal(location.searchParams.has('category'), false);
+  location.search = '?category=struct'; window.popstate();
+  assert.deepEqual(rows.map((row) => row.hidden), [false, false, true]);
+  location.search = '?tag=ACL'; window.popstate();
+  assert.deepEqual(rows.map((row) => row.hidden), [false, false, false], 'legacy tag param does not filter entries');
 });
 
 test('both study modules render one sticky category toolbar with no copied mobile legend or empty placeholders', () => {
@@ -230,22 +235,23 @@ test('both study modules render one sticky category toolbar with no copied mobil
 });
 
 test('one responsive legend opens, closes outside or with Escape, and transfers focus when crossing its breakpoint', () => {
-  const buttons = [control({ t: 'ACL', c: 'struct' })];
-  const row = control({ knowledgeTags: '["ACL"]' });
+  const chips = [control({ t: 'ACL', c: 'struct' })];
+  const row = control({ knowledgeCategories: '["struct"]' });
   const legend = control({ knowledgeCategory: 'struct' });
-  const selection = control(), status = control(), empty = control(), clear = control(), controls = control(), toggle = control();
+  const empty = control(), controls = control(), toggle = control();
   const media = { matches: false, addEventListener(_name, fn) { this.change = fn; } };
   const document = { handlers: {}, activeElement: null, querySelectorAll: () => [root], addEventListener(name, fn) { this.handlers[name] = fn; } };
   controls.contains = (element) => element === legend;
   toggle.contains = (element) => element === toggle;
   const root = {
-    querySelectorAll(selector) { return selector === '[data-knowledge-entry]' ? [row] : selector === '[data-t]' ? buttons : selector === '[data-knowledge-category]' ? [legend] : []; },
-    querySelector(selector) { return { '[data-knowledge-selection]': selection, '[data-knowledge-status]': status, '[data-knowledge-empty]': empty, '[data-knowledge-clear]': clear, '[data-knowledge-controls]': controls, '[data-knowledge-toggle]': toggle }[selector]; },
+    querySelectorAll(selector) { return selector === '[data-knowledge-entry]' ? [row] : selector === '[data-t]' ? chips : selector === '[data-knowledge-category]' ? [legend] : []; },
+    querySelector(selector) { return { '[data-knowledge-empty]': empty, '[data-knowledge-controls]': controls, '[data-knowledge-toggle]': toggle }[selector] ?? null; },
   };
   const location = new URL('https://example.com/study-notes/837/information-security/');
   const window = { matchMedia(query) { assert.equal(query, '(min-width: 1024px)'); return media; }, addEventListener() {} };
+  const history = { pushState() {} };
   const script = ts.transpileModule(read('src/scripts/knowledge-directory.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  runInNewContext(script, { document, location, window, history: { pushState() {} }, exports: {}, require: () => filtering });
+  runInNewContext(script, { document, location, window, history, exports: {}, require: () => filtering });
   assert.equal(controls.hidden, true);
   assert.equal(toggle.hidden, false);
   assert.equal(controls.dataset.legendMode, 'popover');

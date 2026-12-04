@@ -59,6 +59,5 @@
 
 ## 已核实的交互范围
 
-- 【已核实】[knowledge-directory.ts](../src/scripts/knowledge-directory.ts) 与 [knowledge-filter.ts](../src/lib/knowledge-filter.ts)：标签按钮多选取交集、重复标签同步、URL `?tag=` 保存精确名称，支持刷新和前进后退；未知标签产生空结果。图例只改变其他类别标签透明度，不改变匹配行。
-- 【已核实】[KnowledgeChips](../src/components/KnowledgeChips.astro) 在文章及全局列表链接到所属模块筛选；时间线及搜索候选内的标签为非交互文本，由整行链接进入文章。证据：[src/pages/blog/index.astro](../src/pages/blog/index.astro)、[src/scripts/site-search.ts](../src/scripts/site-search.ts)。
+- 【用户决定】2026-12-05 起改为仅顶部类别图例可点击筛选（点击某类别同时过滤匹配该类别的笔记卡片并淡化其他类别标签，再次点击或点「全部」恢复），目录卡片与单篇文章标题下方的具体知识点标签均为纯展示，不可点击筛选。URL 通过 `?category=`（学习笔记）或 `?kcat=`（技术笔记）保存类别筛选，支持刷新与前进后退；[KnowledgeChips](../src/components/KnowledgeChips.astro) 在文章页渲染静态 `<span>` 标签，时间线及搜索候选整行链接进入文章。证据：[knowledge-directory.ts](../src/scripts/knowledge-directory.ts)、[knowledge-filter.ts](../src/lib/knowledge-filter.ts)、[src/pages/blog/index.astro](../src/pages/blog/index.astro)、[src/scripts/site-search.ts](../src/scripts/site-search.ts)。
 - 【已核实】侧边图例仅在信息安全模块渲染，网络安全与章节页不渲染图例；依据 [StudyModule](../src/components/StudyModule.astro)。颜色、位置和尺寸见 [设计令牌](design-tokens.md)。
