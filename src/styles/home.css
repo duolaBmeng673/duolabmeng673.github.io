@@ -11,6 +11,11 @@ body.home-page {
 .hero {
   padding-top: clamp(1.25rem, 2.6vh, 1.75rem);
 }
+@media (min-width: 900px) {
+  .hero {
+    padding-top: calc(clamp(1.25rem, 2.6vh, 1.75rem) + 12px);
+  }
+}
 
 .hgrid {
   display: grid;
@@ -35,48 +40,6 @@ body.home-page {
   margin: 0;
   line-height: 1.1;
   white-space: nowrap;
-}
-
-.hero-tech-wrap {
-  position: relative;
-  display: inline-block;
-  vertical-align: baseline;
-  z-index: 2;
-}
-
-.hero-tech-fallback {
-  display: inline-block;
-}
-
-.hero-tech-baseline-probe {
-  display: inline-block;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  vertical-align: baseline;
-}
-
-.hero-tech-canvas-slot {
-  position: absolute;
-  top: -0.52em;
-  bottom: -0.52em;
-  left: -0.45em;
-  right: -0.45em;
-  pointer-events: auto;
-}
-
-.hero-tech-canvas-slot astro-island,
-.hero-tech-canvas-slot .tech-text-host {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-@media (min-width: 900px) {
-  .hero-tech-wrap:has([data-tech-ready="true"]) .hero-tech-fallback {
-    color: transparent;
-    user-select: none;
-  }
 }
 
 .cta {
@@ -533,17 +496,17 @@ body.home-page {
 
 .w1 {
   left: var(--stage-w1-left, 5.2%);
-  top: var(--stage-w1-top, 5.5%);
-  width: var(--stage-w1-width, 45.5%);
-  height: var(--stage-w1-height, 41.0%);
+  top: var(--stage-w1-top, 4.2%);
+  width: var(--stage-w1-width, 46.8%);
+  height: var(--stage-w1-height, 43.0%);
   z-index: var(--stage-w1-z, 1);
 }
 
 .w2 {
-  left: var(--stage-w2-left, 53.5%);
-  top: var(--stage-w2-top, 7.5%);
+  left: var(--stage-w2-left, 2.4%);
+  top: var(--stage-w2-top, 50.8%);
   width: var(--stage-w2-width, 40.5%);
-  height: var(--stage-w2-height, 33.0%);
+  height: var(--stage-w2-height, 35.0%);
   z-index: var(--stage-w2-z, 2);
 }
 
@@ -654,18 +617,18 @@ body.home-page {
 }
 
 .w3 {
-  left: var(--stage-w3-left, 8.0%);
-  top: var(--stage-w3-top, 51.0%);
-  width: var(--stage-w3-width, 33.5%);
-  height: var(--stage-w3-height, 23.0%);
+  left: var(--stage-w3-left, 56.6%);
+  top: var(--stage-w3-top, 9.2%);
+  width: var(--stage-w3-width, 32.8%);
+  height: var(--stage-w3-height, 29.0%);
   z-index: var(--stage-w3-z, 2);
 }
 
 .w4 {
-  left: var(--stage-w4-left, 45.0%);
-  top: var(--stage-w4-top, 45.5%);
-  width: var(--stage-w4-width, 49.0%);
-  height: var(--stage-w4-height, 35.5%);
+  left: var(--stage-w4-left, 44.7%);
+  top: var(--stage-w4-top, 42.8%);
+  width: var(--stage-w4-width, 53.3%);
+  height: var(--stage-w4-height, 49.0%);
   z-index: var(--stage-w4-z, 3);
 }
 

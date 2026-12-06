@@ -72,11 +72,11 @@ test('tools group on one page by category with a fallback for name-and-URL-only 
 });
 
 test('tool navigation and homepage entry remain available on existing pages', () => {
-  const expected = ['首页', '技术笔记', '学习笔记', '工具', '关于'];
+  const expected = ['首页', '技术&论文笔记', '学习笔记', '工具', '关于'];
   for (const path of ['dist/index.html', 'dist/blog/index.html', 'dist/study-notes/index.html', 'dist/about/index.html', 'dist/tools/index.html']) {
     const html = read(path);
     const nav = html.match(/<nav\b[^>]*aria-label="主导航"[^>]*>([^]*?)<\/nav>/)[1];
-    assert.deepEqual([...nav.matchAll(/<a\b[^>]*>([^]*?)<\/a>/g)].map(([, label]) => label.trim()), expected, path);
+    assert.deepEqual([...nav.matchAll(/<a\b[^>]*>([^]*?)<\/a>/g)].map(([, label]) => label.trim().replaceAll('&amp;', '&')), expected, path);
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1, path);
   }
   const homeHtml = read('dist/index.html');

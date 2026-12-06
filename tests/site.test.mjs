@@ -152,8 +152,8 @@ test('home keeps identity and four linked directions without the five removed de
     assert.ok(!html.includes(removed), `homepage must not contain removed marker: ${removed}`);
   }
   const heroTitle = html.match(/<h1 id="hero-title"[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '';
-  assert.ok(heroTitle.includes('Welcome to') && heroTitle.includes('duolaBmeng') && heroTitle.includes('notes and blog'));
-  assert.ok(!heroTitle.includes('duolaBmeng673'), 'hero title must display duolaBmeng’s without 673');
+  assert.ok(heroTitle.includes('Welcome to duolaBmeng673’s') && heroTitle.includes('notes and blog'));
+  assert.ok(!heroTitle.includes('TechText') && !heroTitle.includes('astro-island'), 'hero title must render plain text without TechText React island');
   assert.match(html, /data-stage-reset/);
 
   const aboutWindow = html.match(/<div class="win w1"[\s\S]*?<div class="win w3"/)?.[0] ?? '';
@@ -710,49 +710,62 @@ test('built site HTML, search index, RSS, and sitemap contain no forbidden terms
   }
 });
 
-test('study module pages include module switcher and swapped lower dock pill, and blog archive uses yearly 2-layer timeline UI', () => {
+test('study module pages use left sidebar category filter, blog archive uses month-grouped list, and cards drop colored left bars', () => {
   const modules = ['information-security', 'network-security', 'computer-networks'];
   const knowledgeCss = read('src/styles/knowledge-tags.css');
   const globalCss = read('src/styles/global.css');
-  assert.match(knowledgeCss, /\.knowledge-aside\.archive-tools\s*\{[^}]*border-radius:\s*14px;[^}]*background:\s*var\(--navg\);[^}]*backdrop-filter:\s*blur\(1rem\)\s*saturate\(155%\);/);
-  assert.match(knowledgeCss, /\.knowledge-aside\.archive-tools::before\s*\{[^}]*content:\s*none;/);
+  assert.match(knowledgeCss, /\.study-module-layout\s*\{[^}]*grid-template-columns:\s*220px\s+minmax\(0,\s*1fr\);/);
+  assert.match(knowledgeCss, /\.study-sidebar\s*\{[^}]*position:\s*sticky;/);
+  assert.match(knowledgeCss, /\.knowledge-sidebar-panel\s+\.knowledge-legend\s*\{[^}]*display:\s*grid;/);
   assert.match(knowledgeCss, /\.study-module-pill\s*\{[^}]*border-radius:\s*var\(--r-ctl\);[^}]*background:\s*var\(--surface\);/);
-  assert.match(globalCss, /\.archive-tools\s*\{[^}]*border-radius:\s*14px;[^}]*background:\s*var\(--navg\);[^}]*backdrop-filter:\s*blur\(1rem\)\s*saturate\(155%\);/);
-  assert.match(globalCss, /\.archive-tools\[data-dock-hidden="true"\]\s*\{[^}]*transform:\s*translateY\(calc\(-100%\s*-\s*1rem\)\);[^}]*opacity:\s*0;/);
-  assert.doesNotMatch(globalCss, /\.archive-tools::before\s*\{|\.hierarchy-filters\s*\{|\.notes-view\s*\{|\.timeline-month\s*\{/);
+  assert.doesNotMatch(knowledgeCss, /\.knowledge-aside\.archive-tools|border-left:\s*3px\s+solid\s+var\(--cat-study\)/);
+  assert.match(globalCss, /\.archive-controls\s*\{[^}]*display:\s*flex;/);
+  assert.match(globalCss, /\.blog-card\.knowledge-entry\s+\.blog-date-pill\s*\{\s*color:\s*var\(--row-accent,\s*var\(--ts\)\);\s*\}/);
+  assert.doesNotMatch(globalCss, /\.archive-tools|\.timeline-year\s*\{|\.year-rail\s*\{|\.timeline-year-box\s*\{|\.hierarchy-filters\s*\{|\.notes-view\s*\{|\.timeline-month\s*\{|\.module-entry\s*\{/);
   assert.match(globalCss, /\.blog-card\s+\.knowledge-entry-content\s+\.knowledge-tags\s*\{[^}]*margin-top:\s*0;/);
   assert.match(globalCss, /\.toc-module-btn\.is-current\s*\{[^}]*border-color:\s*transparent;\s*background:\s*var\(--ac-soft\);/);
+
+  const studyCardRule = knowledgeCss.match(/\.study-note-list \.knowledge-entry\s*\{[^}]*\}/)?.[0] ?? '';
+  const blogCardRule = globalCss.match(/\.blog-card\.knowledge-entry\s*\{[^}]*\}/)?.[0] ?? '';
+  const blockquoteRule = globalCss.match(/\.article-body blockquote\s*\{[^}]*\}/)?.[0] ?? '';
+  const recallFoldRule = globalCss.match(/\.is-recalling \.study-fold\s*\{[^}]*\}/)?.[0] ?? '';
+  assert.ok(!studyCardRule.includes('border-left:'), 'study cards must omit colored left bar');
+  assert.ok(!blogCardRule.includes('border-left:'), 'blog cards must omit colored left bar');
+  assert.ok(!blockquoteRule.includes('border-left:'), 'blockquotes must use uniform neutral border');
+  assert.ok(!recallFoldRule.includes('border-left:'), 'recall fold cards must omit colored left bar');
 
   for (const slug of modules) {
     const html = read(`dist/study-notes/837/${slug}/index.html`);
     assert.match(html, /class="study-module-switcher"/);
-    assert.doesNotMatch(html, /id="study-quick-jump-dialog"|data-study-jump-open/);
+    assert.match(html, /class="study-sidebar"/);
+    assert.match(html, /class="knowledge-sidebar-panel"/);
+    assert.doesNotMatch(html, /class="knowledge-aside|data-knowledge-toggle|id="study-quick-jump-dialog"|data-study-jump-open/);
     assert.doesNotMatch(html, /class="home-about-links"/);
   }
 
+  const studyOverviewHtml = read('dist/study-notes/index.html');
+  assert.doesNotMatch(studyOverviewHtml, /class="module-entry"|进入模块/);
+
   const blogHtml = read('dist/blog/index.html');
-  assert.doesNotMatch(blogHtml, /data-archive-description|class="eyebrow"|论文 · 算法|class="note-description"|class="note-taxonomy"|class="notes-view"|class="timeline-month"|class="blog-timeline-layout"|class="blog-time-rail"|data-blog-time-rail|data-active-time|data-view-toggle|data-subcategory-filter|data-series-filter|timeline-year-head|data-year-count|timeline-chapter-box|data-time-entry|data-rail-month-count|阅读笔记/);
+  assert.match(blogHtml, /<h1 data-archive-title>技术&amp;论文笔记<\/h1>|<h1 data-archive-title>技术&论文笔记<\/h1>/);
+  assert.doesNotMatch(blogHtml, /<div class="footer-brand">[\s\S]*?<p>/, 'footer brand must omit bio paragraph');
+  assert.doesNotMatch(blogHtml, /data-archive-description|class="eyebrow"|论文 · 算法|class="note-description"|class="note-taxonomy"|class="notes-view"|class="timeline-month"|class="blog-timeline-layout"|class="blog-time-rail"|data-blog-time-rail|data-active-time|data-view-toggle|data-subcategory-filter|data-series-filter|timeline-year|year-rail|timeline-rail-dot|data-archive-sentinel|class="archive-tools"|阅读笔记/);
+  const sidebarBlock = blogHtml.match(/<div class="study-sidebar">([\s\S]*?)<\/div>\s*<div class="study-chapters blog-month-groups"/)?.[1] ?? '';
+  assert.match(sidebarBlock, /class="archive-controls"/, 'category filter bar must live inside blog sidebar');
+  assert.match(sidebarBlock, /class="knowledge-sidebar-panel blog-legend"/);
+  assert.match(blogHtml, /class="study-module-layout blog-archive-layout"/);
   assert.match(blogHtml, /class="result-status visually-hidden"\s+data-result-status/);
-  assert.match(blogHtml, /<section\s+class="timeline-view"\s+data-timeline-view/);
-  assert.match(globalCss, /\.timeline-year\s*\{[^}]*grid-template-columns:\s*180px\s+minmax\(0,\s*1fr\);/);
-  assert.match(globalCss, /\.year-rail\s*\{/);
-  assert.match(globalCss, /\.year-rail::before\s*\{/);
-  assert.match(globalCss, /\.timeline-year-box\s*\{[^}]*position:\s*sticky;/);
-  assert.match(globalCss, /@media\s*\(max-width:\s*899px\)\s*\{[\s\S]*?\.year-rail,\s*\.timeline-month-cell\s*\{\s*display:\s*none;\s*\}/);
-  assert.doesNotMatch(globalCss, /\.blog-timeline-layout\s*\{|\.blog-time-rail\s*\{|\.timeline-year-head\s*\{|\.timeline-chapter-box\s*\{/);
   const visibleBlogCards = blogHtml.match(/<article\b[^>]*class="timeline-row blog-card knowledge-entry"[^>]*data-id="blog_[^"]*">[\s\S]*?<\/article>/g) ?? [];
   assert.equal(visibleBlogCards.length, 18);
   for (const card of visibleBlogCards) {
     assert.doesNotMatch(card, /editorial-card-cta|note-description|note-taxonomy/);
     assert.match(card, /data-year="\d{4}"[^>]*data-month="\d{4}-\d{2}"/);
   }
-  const monthLabels = [...blogHtml.matchAll(/<div class="timeline-month-band" data-timeline-month-band="\d{4}-\d{2}"(?![^>]*\bhidden\b)[^>]*>[\s\S]*?<span class="timeline-month-name">([^<]+)<\/span>/g)].map((m) => m[1]);
-  assert.deepEqual(monthLabels, ['2026 年 10 月', '2025 年 3 月', '2025 年 2 月', '2025 年 1 月', '2024 年 10 月', '2024 年 9 月', '2024 年 7 月']);
-  const visibleYears = [...blogHtml.matchAll(/<section class="timeline-year" data-timeline-year="(\d{4})"(?![^>]*\bhidden\b)[^>]*>[\s\S]*?<span class="timeline-year-label">\1<\/span>/g)];
-  assert.deepEqual(visibleYears.map((m) => m[1]), ['2026', '2025', '2024']);
+  const monthHeadings = [...blogHtml.matchAll(/<section class="study-chapter blog-month-group" data-blog-month="\d{4}-\d{2}"(?![^>]*\bhidden\b)[^>]*>[\s\S]*?<h2 class="blog-month-heading"[^>]*><span class="chapter-code">([^<]+)<\/span><\/h2>\s*<span class="chapter-count" data-month-count>([^<]+)<\/span>/g)];
+  assert.deepEqual(monthHeadings.map((m) => m[1]), ['2026.10', '2025.03', '2025.02', '2025.01', '2024.10', '2024.09', '2024.07']);
 });
 
-test('blog sticky year rail filters empty months and years cleanly', async () => {
+test('blog month-grouped archive filters empty months and updates counts cleanly', async () => {
   const makeEl = (extra = {}) => {
     const attrs = new Map(Object.entries(extra.attrs ?? {}));
     const handlers = new Map();
@@ -786,12 +799,11 @@ test('blog sticky year rail filters empty months and years cleanly', async () =>
   const legendButtons = ['algorithm', 'model'].map((c) => makeEl({ dataset: { blogCategory: c } }));
   const tagChips = [{ c: 'algorithm' }, { c: 'model' }].map((d) => makeEl({ dataset: d }));
   const timelineRows = sampleRecords.map((r) => makeEl({ dataset: { id: r.id } }));
-  const monthBands = sampleRecords.map((r, idx) => makeEl({
-    dataset: { timelineMonthBand: r.date.slice(0, 7) },
+  const monthCountEls = sampleRecords.map(() => makeEl({ textContent: '共 1 篇' }));
+  const monthGroups = sampleRecords.map((r, idx) => makeEl({
+    dataset: { blogMonth: r.date.slice(0, 7) },
     querySelectorAll: (sel) => (sel === '[data-timeline-row]:not([hidden])' ? (timelineRows[idx].hidden ? [] : [timelineRows[idx]]) : []),
-  }));
-  const timelineYears = sampleRecords.map((_r, idx) => makeEl({
-    querySelectorAll: (sel) => (sel === '[data-timeline-row]:not([hidden])' ? (timelineRows[idx].hidden ? [] : [timelineRows[idx]]) : []),
+    querySelector: (sel) => (sel === '[data-month-count]' ? monthCountEls[idx] : null),
   }));
   const clearFilters = makeEl(), empty = makeEl({ hidden: true });
   const location = { pathname: '/blog/', search: '' };
@@ -802,9 +814,8 @@ test('blog sticky year rail filters empty months and years cleanly', async () =>
       '[data-category-filter]': categoryLinks,
       '[data-blog-category]': legendButtons,
       '.blog-tag-chip': tagChips,
-      '[data-timeline-month-band]': monthBands,
+      '[data-blog-month]': monthGroups,
       '[data-timeline-row]': timelineRows,
-      '[data-timeline-year]': timelineYears,
     }[sel] ?? []),
     querySelector: (sel) => ({
       '#notes-index': { textContent: JSON.stringify(sampleRecords) },
@@ -820,34 +831,34 @@ test('blog sticky year rail filters empty months and years cleanly', async () =>
     window,
     URLSearchParams,
     exports: {},
-    require: (id) => (id.includes('sticky-dock') ? { bindStickyAutoHide: () => ({ reveal: () => {} }) } : searchHelper),
+    require: () => searchHelper,
   });
   await new Promise((r) => setTimeout(r, 10));
 
-  assert.deepEqual(monthBands.map((b) => b.hidden), [false, false]);
-  assert.deepEqual(timelineYears.map((y) => y.hidden), [false, false]);
+  assert.deepEqual(monthGroups.map((g) => g.hidden), [false, false]);
+  assert.deepEqual(monthCountEls.map((el) => el.textContent), ['共 1 篇', '共 1 篇']);
 
   categoryLinks[2].dispatch('click');
   await new Promise((r) => setTimeout(r, 10));
-  assert.deepEqual(monthBands.map((b) => b.hidden), [true, false]);
-  assert.deepEqual(timelineYears.map((y) => y.hidden), [true, false]);
+  assert.deepEqual(monthGroups.map((g) => g.hidden), [true, false]);
+  assert.deepEqual(monthCountEls.map((el) => el.textContent), ['共 0 篇', '共 1 篇']);
 
   clearFilters.dispatch('click');
   await new Promise((r) => setTimeout(r, 10));
-  assert.deepEqual(monthBands.map((b) => b.hidden), [false, false]);
+  assert.deepEqual(monthGroups.map((g) => g.hidden), [false, false]);
 
   legendButtons[0].dispatch('click');
   await new Promise((r) => setTimeout(r, 10));
-  assert.deepEqual(monthBands.map((b) => b.hidden), [false, true]);
+  assert.deepEqual(monthGroups.map((g) => g.hidden), [false, false], 'knowledge category selection must not hide month groups');
+  assert.deepEqual(timelineRows.map((r) => r.hidden), [false, false], 'knowledge category selection must not filter out blog rows');
   assert.equal(tagChips[0].classList.contains('is-muted'), false);
   assert.equal(tagChips[1].classList.contains('is-muted'), true);
   assert.equal(location.search, '?kcat=algorithm');
 
   clearFilters.dispatch('click');
   await new Promise((r) => setTimeout(r, 10));
-  assert.deepEqual(monthBands.map((b) => b.hidden), [false, false]);
+  assert.deepEqual(monthGroups.map((g) => g.hidden), [false, false]);
   assert.equal(tagChips[1].classList.contains('is-muted'), false);
-  assert.deepEqual(timelineYears.map((y) => y.hidden), [false, false]);
 });
 
 test('study articles omit redundant header quick jump row, show shortcut on TOC button, and keep cross-module pagination', () => {
@@ -893,7 +904,7 @@ test('study articles omit redundant header quick jump row, show shortcut on TOC 
     assert.match(pageHtml, /data-countup-hover="true"/, pagePath);
   }
   assert.match(globalCss, /:root\[data-toc-collapsed\]\s+\[data-toc-pane="toc"\]\s+li:is\(\.toc-level-3,\s*\.toc-level-4\)/);
-  assert.match(globalCss, /\.toc-slide-indicator\s*\{[^}]*width:\s*3\.5px;/);
+  assert.match(globalCss, /\.toc-slide-indicator\s*\{[^}]*width:\s*2px;/);
   const articleScript = read('src/scripts/article.ts');
   assert.ok(!articleScript.includes('toc-sub-group'), 'article TOC must keep all section subheadings expanded instead of collapsing them');
   const vulnHtml = read('dist/study-notes/837/network-protocol-vulnerabilities/index.html');

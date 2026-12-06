@@ -90,7 +90,7 @@ const contrastRatio = (fg, bg) => {
 };
 
 test('all 计算机网络 SVGs strictly satisfy v1 static style specification', () => {
-  assert.equal(NETWORK_SVGS.length, 34, `expected 34 network SVGs, got ${NETWORK_SVGS.length}`);
+  assert.equal(NETWORK_SVGS.length, 35, `expected 35 network SVGs, got ${NETWORK_SVGS.length}`);
   const globalMarkerIds = new Set();
 
   for (const { path, prefixPrefix } of NETWORK_SVGS) {
@@ -185,7 +185,7 @@ test('SVG v1 palette meets >= 4.5:1 contrast in both light and dark filter modes
 
 test('all 837 SVGs pass static viewBox, background rect, and v2 metadata checks', () => {
   const allSvgs = findSvgs(ALL_837_ROOT);
-  assert.equal(allSvgs.length, 86, `expected 86 SVGs under ${ALL_837_ROOT}, got ${allSvgs.length}`);
+  assert.equal(allSvgs.length, 87, `expected 87 SVGs under ${ALL_837_ROOT}, got ${allSvgs.length}`);
 
   for (const relPath of allSvgs) {
     const svg = readFileSync(new URL(`../${relPath}`, import.meta.url), 'utf8');

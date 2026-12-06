@@ -15,9 +15,10 @@ const summary = panel?.querySelector<HTMLElement>('summary');
 const theme = document.querySelector<HTMLButtonElement>('[data-theme-cycle]');
 const modes: ThemeMode[] = ['system', 'light', 'dark'];
 const media = matchMedia('(prefers-color-scheme: dark)');
+const isHome = document.body?.dataset?.channel === 'home' || (document.body?.classList?.contains('home-page') ?? false);
 let settings: { size: FontSize; bold: boolean } = { size: 'medium', bold: false };
 let svgScrim = false;
-let ambientGrid = true;
+let ambientGrid = !isHome;
 let tocFold: TocFoldMode = 'expanded';
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.typography) || '{}');
@@ -28,7 +29,9 @@ try {
   svgScrim = localStorage.getItem(STORAGE_KEYS.svgScrim) === 'true';
 } catch { /* Preferences are optional. */ }
 try {
-  ambientGrid = localStorage.getItem(STORAGE_KEYS.ambientGrid) !== 'false';
+  const savedGrid = localStorage.getItem(STORAGE_KEYS.ambientGrid);
+  if (savedGrid === 'true') ambientGrid = true;
+  else if (savedGrid === 'false') ambientGrid = false;
 } catch { /* Preferences are optional. */ }
 try {
   if (localStorage.getItem(STORAGE_KEYS.tocFold) === 'collapsed') tocFold = 'collapsed';
@@ -50,10 +53,10 @@ const applyScrim = () => {
   scrim?.setAttribute('aria-checked', String(svgScrim));
   save(STORAGE_KEYS.svgScrim, String(svgScrim));
 };
-const applyAmbientGrid = () => {
+const applyAmbientGrid = (persist = false) => {
   root.toggleAttribute('data-ambient-grid-off', !ambientGrid);
   gridToggle?.setAttribute('aria-checked', String(ambientGrid));
-  save(STORAGE_KEYS.ambientGrid, String(ambientGrid));
+  if (persist) save(STORAGE_KEYS.ambientGrid, String(ambientGrid));
 };
 const applyTocFold = (notify = false) => {
   const expanded = tocFold === 'expanded';
@@ -130,7 +133,7 @@ sizes.forEach((button) => button.addEventListener('click', () => {
 }));
 bold?.addEventListener('click', () => { settings.bold = !settings.bold; applyTypography(); });
 scrim?.addEventListener('click', () => { svgScrim = !svgScrim; applyScrim(); });
-gridToggle?.addEventListener('click', () => { ambientGrid = !ambientGrid; applyAmbientGrid(); });
+gridToggle?.addEventListener('click', () => { ambientGrid = !ambientGrid; applyAmbientGrid(true); });
 tocFoldBtn?.addEventListener('click', () => {
   tocFold = tocFold === 'expanded' ? 'collapsed' : 'expanded';
   applyTocFold(true);
@@ -154,4 +157,4 @@ document.addEventListener('keydown', (event) => {
     summary?.focus();
   }
 });
-syncPanelExpanded(); applyTypography(); applyScrim(); applyAmbientGrid(); applyTocFold(false); applyTheme(false);
+syncPanelExpanded(); applyTypography(); applyScrim(); applyAmbientGrid(false); applyTocFold(false); applyTheme(false);

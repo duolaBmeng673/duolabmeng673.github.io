@@ -2,7 +2,6 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import GradientWavesIsland from '../components/islands/GradientWaves.island';
 import ActivityHeatmapIsland from '../components/islands/ActivityHeatmap.island';
-import TechTextIsland from '../components/islands/TechText.island';
 import { tools } from '../data/tools';
 import { getHomePageData } from '../lib/home-data';
 import { loadLucideSvg } from '../lib/tool-icons';
@@ -12,7 +11,7 @@ const data = await getHomePageData();
 const techNoteCount = data.tracks.research.count + data.tracks.cs.count;
 const mobileStageCards = [
   {
-    title: '技术笔记',
+    title: '技术&论文笔记',
     href: '/blog/',
     meta: `${techNoteCount} 篇 · 论文与算法`,
     iconSvg: loadLucideSvg('code-xml'),
@@ -67,7 +66,7 @@ const activityPayloadJson = JSON.stringify({
     <div class="hgrid">
       <div>
         <h1 id="hero-title" lang="en">
-          <span class="hero-line">Welcome to <span class="hero-tech-wrap"><span class="hero-tech-fallback">duolaBmeng</span><span class="hero-tech-baseline-probe" aria-hidden="true"></span><span class="hero-tech-canvas-slot" aria-hidden="true"><TechTextIsland client:media="(min-width: 900px)" text="duolaBmeng" /></span></span>’s</span>
+          <span class="hero-line">Welcome to duolaBmeng673’s</span>
           <span class="hero-line">notes and blog</span>
         </h1>
         <div class="cta">

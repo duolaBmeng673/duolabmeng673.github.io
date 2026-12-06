@@ -174,11 +174,15 @@ test('sticky lower dock auto-hides on downscroll once stuck and reveals on upscr
 
 test('settings gear popover controls typography, SVG scrim, persistence, fallback and keyboard Esc', () => {
   const html = read('dist/index.html');
+  const blogHtml = read('dist/blog/index.html');
+  assert.match(html, /<html\b[^>]*data-ambient-grid-off/, 'homepage HTML must default ambient grid off before paint');
+  assert.doesNotMatch(blogHtml, /<html\b[^>]*data-ambient-grid-off/, 'subpage HTML must default ambient grid on');
   assert.match(html, /<details class="type-settings">\s*<summary\b[^>]*aria-expanded="false"[^>]*>\s*<svg\b/);
   assert.doesNotMatch(html, /<details class="type-settings">[^]*?<summary[^>]*>Aa<\/summary>/);
   assert.match(html, /<button\b[^>]*role="switch"[^>]*aria-checked="false"[^>]*data-font-bold/);
   assert.match(html, /<button\b[^>]*role="switch"[^>]*aria-checked="false"[^>]*data-svg-scrim/);
-  assert.match(html, /<button\b[^>]*role="switch"[^>]*aria-checked="true"[^>]*data-ambient-grid-toggle/);
+  assert.match(html, /<button\b[^>]*role="switch"[^>]*aria-checked="false"[^>]*data-ambient-grid-toggle/);
+  assert.match(blogHtml, /<button\b[^>]*role="switch"[^>]*aria-checked="true"[^>]*data-ambient-grid-toggle/);
   assert.match(html, /<span id="setting-toc-fold-label" class="type-switch-label">文章目录展开<\/span>/);
   assert.match(html, /<button\b[^>]*class="pill-switch"[^>]*role="switch"[^>]*aria-checked="true"[^>]*aria-labelledby="setting-toc-fold-label"[^>]*data-toc-fold/);
 
@@ -193,12 +197,14 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
   assert.match(css, /::view-transition-new\(root\)/);
   assert.match(css, /:root\.theme-switching-fallback/);
 
-  const headScript = [...html.matchAll(/<script\b[^>]*>([^]*?)<\/script>/g)]
+  const homeHeadScript = [...html.matchAll(/<script\b[^>]*>([^]*?)<\/script>/g)]
     .find(([, code]) => code.includes('--svg-scrim-opacity'))?.[1];
-  assert.ok(headScript, 'inline pre-paint script must restore --svg-scrim-opacity');
-  assert.ok(headScript.includes('data-ambient-grid-off'), 'inline pre-paint script must restore data-ambient-grid-off');
+  const subpageHeadScript = [...blogHtml.matchAll(/<script\b[^>]*>([^]*?)<\/script>/g)]
+    .find(([, code]) => code.includes('--svg-scrim-opacity'))?.[1];
+  assert.ok(homeHeadScript && subpageHeadScript, 'inline pre-paint script must restore --svg-scrim-opacity');
+  assert.ok(homeHeadScript.includes('data-ambient-grid-off'), 'inline pre-paint script must restore data-ambient-grid-off');
 
-  const createHarness = (initialStore = {}, throwStorage = false) => {
+  const createHarness = (initialStore = {}, throwStorage = false, { isHome = false } = {}) => {
     const store = new Map(Object.entries(initialStore));
     const styles = new Map();
     const attrs = new Map();
@@ -228,7 +234,7 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
     const summary = makeEl({ name: 'summary', attrs: { 'aria-expanded': 'false' } });
     const boldBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': 'false' } });
     const scrimBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': 'false' } });
-    const gridBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': 'true' } });
+    const gridBtn = makeEl({ attrs: { role: 'switch', 'aria-checked': isHome ? 'false' : 'true' } });
     const sizeBtns = ['small', 'medium', 'large'].map((size) =>
       makeEl({ dataset: { fontSize: size }, attrs: { 'aria-pressed': 'false' } }),
     );
@@ -244,6 +250,7 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
         getPropertyValue: (k) => styles.get(k) ?? '',
       },
       setAttribute: (name, value) => attrs.set(name, String(value)),
+      removeAttribute: (name) => attrs.delete(name),
       toggleAttribute: (name, force) => {
         if (force) attrs.set(name, '');
         else attrs.delete(name);
@@ -264,6 +271,7 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
 
     const document = {
       documentElement: root,
+      body: { dataset: { channel: isHome ? 'home' : 'blog' } },
       querySelectorAll: (sel) => {
         if (sel === '[data-font-size]') return sizeBtns;
         return [];
@@ -319,9 +327,23 @@ test('settings gear popover controls typography, SVG scrim, persistence, fallbac
       panel,
       emitDoc,
       getFocused: () => focusedElement,
-      runHead: () => runInNewContext(headScript, { document, localStorage, matchMedia }),
+      runHead: () => runInNewContext(isHome ? homeHeadScript : subpageHeadScript, { document, localStorage, matchMedia }),
     };
   };
+
+  // 0. Homepage defaults ambient grid OFF without persisting so subpages still default ON
+  const homeDefault = createHarness({}, false, { isHome: true });
+  assert.equal(homeDefault.gridBtn.getAttribute('aria-checked'), 'false');
+  assert.equal(homeDefault.root.hasAttribute('data-ambient-grid-off'), true);
+  assert.equal(homeDefault.store.has('duolabmeng673:ambient-grid:v2'), false);
+  homeDefault.gridBtn.click(); // enable on homepage -> persists true
+  assert.equal(homeDefault.root.hasAttribute('data-ambient-grid-off'), false);
+  assert.equal(homeDefault.gridBtn.getAttribute('aria-checked'), 'true');
+  const homeReloaded = createHarness(Object.fromEntries(homeDefault.store.entries()), false, { isHome: true });
+  homeReloaded.root.toggleAttribute('data-ambient-grid-off', true);
+  homeReloaded.runHead();
+  assert.equal(homeReloaded.root.hasAttribute('data-ambient-grid-off'), false);
+  assert.equal(homeReloaded.gridBtn.getAttribute('aria-checked'), 'true');
 
   // 1. Toggle all three settings and verify DOM + localStorage persistence
   const session1 = createHarness();

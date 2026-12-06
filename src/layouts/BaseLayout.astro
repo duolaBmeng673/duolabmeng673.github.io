@@ -28,7 +28,8 @@ const {
 const pageTitle = title === siteConfig.title ? title : `${title} | ${siteConfig.name}`;
 const buildSha = import.meta.env.PUBLIC_BUILD_SHA ?? 'local';
 const path = Astro.url.pathname;
-const channel = path === '/'
+const isHome = path === '/';
+const channel = isHome
   ? 'home'
   : path.startsWith('/study-notes/')
     ? 'study'
@@ -42,14 +43,14 @@ const image = new URL('/og-default.png', Astro.site);
 
 const navItems = [
   { label: '首页', href: '/', active: path === '/' },
-  { label: '技术笔记', href: '/blog/', active: path.startsWith('/blog/') },
+  { label: '技术&论文笔记', href: '/blog/', active: path.startsWith('/blog/') },
   { label: '学习笔记', href: '/study-notes/', active: path.startsWith('/study-notes/') },
   { label: '工具', href: '/tools/', active: path.startsWith('/tools/') },
   { label: '关于', href: '/about/', active: path === '/about/' },
 ];
 ---
 <!doctype html>
-<html lang="zh-CN" data-build={buildSha}>
+<html lang="zh-CN" data-build={buildSha} data-ambient-grid-off={isHome ? '' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="description" content={description} />
@@ -86,6 +87,7 @@ const navItems = [
         tocFoldKey: STORAGE_KEYS.tocFold,
         presetKey: STORAGE_KEYS.preset,
         stageLayoutKey: STORAGE_KEYS.stageLayout,
+        isHome,
       }}
     >
       (() => {
@@ -99,7 +101,10 @@ const navItems = [
           if (typo.size && scales[typo.size]) root.style.setProperty('--font-scale', scales[typo.size]);
           if (typo.bold === true) root.setAttribute('data-font-bold', '');
           root.style.setProperty('--svg-scrim-opacity', localStorage.getItem(svgScrimKey) === 'true' ? '0.8' : '0');
-          if (localStorage.getItem(ambientGridKey) === 'false') root.setAttribute('data-ambient-grid-off', '');
+          const savedGrid = localStorage.getItem(ambientGridKey);
+          const gridOn = savedGrid === null ? !isHome : savedGrid !== 'false';
+          if (gridOn) root.removeAttribute('data-ambient-grid-off');
+          else root.setAttribute('data-ambient-grid-off', '');
           if (localStorage.getItem(tocFoldKey) === 'collapsed') root.setAttribute('data-toc-collapsed', '');
           const savedPreset = localStorage.getItem(presetKey);
           if (savedPreset && /^[a-z0-9-]+$/i.test(savedPreset)) root.dataset.preset = savedPreset;
@@ -270,7 +275,7 @@ const navItems = [
                   type="button"
                   class="pill-switch"
                   role="switch"
-                  aria-checked="true"
+                  aria-checked={isHome ? 'false' : 'true'}
                   aria-labelledby="setting-ambient-grid-label"
                   aria-describedby="setting-ambient-grid-desc"
                   data-ambient-grid-toggle
@@ -382,13 +387,12 @@ const navItems = [
     <footer class="site-footer">
       <div class="footer-brand">
         <strong>{siteConfig.name}</strong>
-        <p>杨雨飞 · 哈尔滨工业大学 · 信息安全 · 论文精读、算法题解与 HIT 837 学习笔记。</p>
       </div>
 
       <div class="footer-cols" aria-label="页脚导航">
         <div class="footer-col">
           <span class="footer-col-title">归档与专题</span>
-          <a href="/blog/">技术笔记</a>
+          <a href="/blog/">技术&论文笔记</a>
           <a href="/blog/?category=Research">论文笔记</a>
           <a href="/blog/?category=Computer+Science">算法题解</a>
         </div>

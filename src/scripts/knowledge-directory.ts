@@ -1,18 +1,9 @@
-import { matchesKnowledgeCategory, readKnowledgeCategory, writeKnowledgeCategory } from '../lib/knowledge-filter';
-import { bindStickyAutoHide } from '../lib/sticky-dock';
+import { readKnowledgeCategory, writeKnowledgeCategory } from '../lib/knowledge-filter';
 
 document.querySelectorAll<HTMLElement>('[data-knowledge-directory]').forEach((root) => {
-  const rows = [...root.querySelectorAll<HTMLElement>('[data-knowledge-entry]')].map((element) => {
-    const rawCats = element.dataset.knowledgeCategories;
-    const categories = rawCats
-      ? (JSON.parse(rawCats) as string[])
-      : [...new Set([...(element.querySelectorAll?.<HTMLElement>('[data-t][data-c]') ?? [])].map((el) => el.dataset.c!).filter(Boolean))];
-    return { element, categories };
-  });
   const chips = [...root.querySelectorAll<HTMLElement>('[data-t]')];
   const legends = [...root.querySelectorAll<HTMLButtonElement>('[data-knowledge-category]')];
   const allCategoryBtn = root.querySelector<HTMLButtonElement>('[data-knowledge-category-all]');
-  const total = root.querySelector<HTMLElement>('[data-knowledge-total]');
   const empty = root.querySelector<HTMLElement>('[data-knowledge-empty]');
   const chapterNavLinks = [...root.querySelectorAll<HTMLAnchorElement>('[data-chapter-nav-link]')];
   const chapterSections = chapterNavLinks
@@ -48,18 +39,7 @@ document.querySelectorAll<HTMLElement>('[data-knowledge-directory]').forEach((ro
   };
 
   let category = readKnowledgeCategory(location.search);
-  const controls = root.querySelector<HTMLElement>('[data-knowledge-controls]');
-  const toggle = root.querySelector<HTMLButtonElement>('[data-knowledge-toggle]');
-  const dock = bindStickyAutoHide?.({
-    bar: controls,
-    sentinel: root.querySelector<HTMLElement>('[data-knowledge-sentinel]'),
-  });
   const apply = (writeUrl = true) => {
-    let matches = 0;
-    for (const row of rows) {
-      row.element.hidden = !matchesKnowledgeCategory(row.categories, category);
-      if (!row.element.hidden) matches++;
-    }
     chips.forEach((chip) => {
       chip.classList.toggle('is-muted', Boolean(category && chip.dataset.c !== category));
     });
@@ -70,25 +50,7 @@ document.querySelectorAll<HTMLElement>('[data-knowledge-directory]').forEach((ro
       button.setAttribute('aria-pressed', String(active));
       button.classList.toggle('is-active', active);
     });
-    root.querySelectorAll<HTMLElement>('[data-knowledge-chapter]').forEach((chapter) => {
-      chapter.hidden = !chapter.querySelector('[data-knowledge-entry]:not([hidden])');
-    });
-    chapterNavLinks.forEach((link) => {
-      const sec = link.dataset.chapterNavLink ? root.querySelector<HTMLElement>(`#${link.dataset.chapterNavLink}`) : null;
-      if (sec) link.hidden = sec.hidden;
-    });
-    if (activeChapterId) {
-      const activeSec = root.querySelector<HTMLElement>(`#${activeChapterId}`);
-      if (activeSec?.hidden) {
-        const firstVisible = chapterNavLinks.find((link) => !link.hidden)?.dataset.chapterNavLink ?? '';
-        if (firstVisible) setNavActive(firstVisible);
-        else syncSlideIndicator();
-      } else {
-        syncSlideIndicator();
-      }
-    }
-    if (total) total.textContent = `${matches} 篇笔记`;
-    if (empty) empty.hidden = matches > 0;
+    if (empty) empty.hidden = true;
     if (writeUrl) {
       const next = writeKnowledgeCategory(location.href, category);
       if (next !== location.pathname + location.search + location.hash) history.pushState(null, '', next);
@@ -96,49 +58,14 @@ document.querySelectorAll<HTMLElement>('[data-knowledge-directory]').forEach((ro
   };
   allCategoryBtn?.addEventListener('click', () => {
     category = '';
-    dock?.reveal();
     apply();
   });
   legends.forEach((button) => button.addEventListener('click', () => {
     const clicked = button.dataset.knowledgeCategory ?? '';
     category = category === clicked ? '' : clicked;
-    dock?.reveal();
     apply();
   }));
-  window.addEventListener('popstate', () => { category = readKnowledgeCategory(location.search); dock?.reveal(); apply(false); });
-  if (controls && toggle) {
-    // Desktop sticky horizontal legend bar activates at >= 1024px (matches /blog/ archive-tools).
-    const wide = window.matchMedia('(min-width: 1024px)');
-    let open = false;
-    const showLegend = () => {
-      controls.hidden = !wide.matches && !open;
-      controls.dataset.legendMode = wide.matches ? 'sidebar' : 'popover';
-      toggle.hidden = wide.matches;
-      toggle.setAttribute('aria-expanded', String(!wide.matches && open));
-    };
-    toggle.addEventListener('click', () => {
-      open = !open; showLegend();
-      if (open) legends[0]?.focus();
-    });
-    document.addEventListener('click', (event) => {
-      if (!controls.contains(event.target as Node) && !toggle.contains(event.target as Node)) {
-        open = false; showLegend();
-      }
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !wide.matches && open) {
-        event.preventDefault(); open = false; showLegend(); toggle.focus();
-      }
-    });
-    wide.addEventListener('change', () => {
-      const wasInside = controls.contains(document.activeElement);
-      const wasToggle = document.activeElement === toggle;
-      open = false; showLegend();
-      if (!wide.matches && wasInside) toggle.focus();
-      else if (wide.matches && wasToggle) legends[0]?.focus();
-    });
-    showLegend();
-  }
+  window.addEventListener('popstate', () => { category = readKnowledgeCategory(location.search); apply(false); });
   let scrollLock = false;
   let scrollLockTimer = 0;
   let scrollEndHandler: (() => void) | null = null;

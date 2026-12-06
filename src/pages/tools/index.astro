@@ -25,5 +25,5 @@ const groups = groupTools(tools);
       </div>
     </div>
   </header>
-  <div class="tool-groups">{groups.map((group, index) => <section class="tool-group" aria-labelledby={`tool-group-${index}`}><div class="tool-group-head"><h2 id={`tool-group-${index}`}>{group.category}</h2><span class="tool-group-count">{group.tools.length} 项</span></div><ul class="tool-grid" aria-label={`${group.category}列表`}>{group.tools.map((tool) => <li><ToolCard tool={tool} /></li>)}</ul></section>)}</div>
+  <div class="tool-groups">{groups.map((group, index) => <section class="tool-group" aria-labelledby={`tool-group-${index}`}><div class="tool-group-head"><h2 id={`tool-group-${index}`}>{group.category}</h2></div><ul class="tool-grid" aria-label={`${group.category}列表`}>{group.tools.map((tool) => <li><ToolCard tool={tool} /></li>)}</ul></section>)}</div>
 </BaseLayout>

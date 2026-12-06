@@ -2,7 +2,7 @@
 import CountUp from '../../components/CountUp.astro';
 import { countKnowledgeCategories, getBlogKnowledgeTags, getKnowledgeTags } from '../../lib/knowledge-tags';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getAllPosts, getCategorySummaries, getPostHref, getPostKey, getPostTitle, taxonomyLabel, getYearlyTimeline, toSearchRecord } from '../../lib/blog';
+import { getAllPosts, getCategorySummaries, getPostHref, getPostKey, getPostTitle, taxonomyLabel, toSearchRecord } from '../../lib/blog';
 const posts = await getAllPosts();
 const regularPosts = posts.filter((post) => post.collection !== 'study_notes');
 const researchCount = regularPosts.filter((post) => post.data.category === 'Research').length;
@@ -12,31 +12,25 @@ const legendCategories = countKnowledgeCategories(
   regularPosts.map((post) => post.id),
   getBlogKnowledgeTags,
 );
-const timeline = getYearlyTimeline(posts).map((yearGroup) => {
-  const monthMap = new Map<string, { key: string; monthNum: number; label: string; posts: typeof yearGroup.posts; regularCount: number }>();
-  for (const post of yearGroup.posts) {
-    const key = post.data.pubDate.toISOString().slice(0, 7);
-    const monthNum = post.data.pubDate.getUTCMonth() + 1;
-    let entry = monthMap.get(key);
-    if (!entry) {
-      entry = { key, monthNum, label: `${yearGroup.year} 年 ${monthNum} 月`, posts: [], regularCount: 0 };
-      monthMap.set(key, entry);
-    }
-    entry.posts.push(post);
-    if (post.collection !== 'study_notes') entry.regularCount++;
+const monthMap = new Map<string, { key: string; badge: string; label: string; posts: typeof posts; regularCount: number }>();
+for (const post of posts) {
+  const year = post.data.pubDate.getUTCFullYear();
+  const monthNum = post.data.pubDate.getUTCMonth() + 1;
+  const key = post.data.pubDate.toISOString().slice(0, 7);
+  let entry = monthMap.get(key);
+  if (!entry) {
+    entry = { key, badge: key.replace('-', '.'), label: `${year} 年 ${monthNum} 月`, posts: [], regularCount: 0 };
+    monthMap.set(key, entry);
   }
-  const regularCount = yearGroup.posts.filter((post) => post.collection !== 'study_notes').length;
-  return {
-    ...yearGroup,
-    regularCount,
-    months: [...monthMap.values()].sort((a, b) => b.key.localeCompare(a.key)),
-  };
-});
+  entry.posts.push(post);
+  if (post.collection !== 'study_notes') entry.regularCount++;
+}
+const months = [...monthMap.values()].sort((a, b) => b.key.localeCompare(a.key));
 ---
-<BaseLayout title="技术笔记" description="论文阅读与算法题解。" bodyClass="archive-page">
+<BaseLayout title="技术&论文笔记" description="论文阅读与算法题解。" bodyClass="archive-page">
   <header class="page-intro page-masthead">
     <div>
-      <h1 data-archive-title>技术笔记</h1>
+      <h1 data-archive-title>技术&论文笔记</h1>
     </div>
     <div class="masthead-stats is-rail" aria-label="技术归档统计">
       <div class="masthead-rail-item is-total" data-countup-hover-zone>
@@ -56,56 +50,52 @@ const timeline = getYearlyTimeline(posts).map((yearGroup) => {
       </a>
     </div>
   </header>
-  <div class="archive-sentinel" data-archive-sentinel aria-hidden="true"></div>
-  <section class="archive-tools" aria-label="文章筛选与知识点类别">
-    <div class="archive-bar">
-      <nav class="filter-row" aria-label="一级分类"><a class="filter-button is-active" href="/blog/" data-category-filter="all" aria-current="true">全部 <span>{regularPosts.length}</span></a>{summaries.map((summary) => <a class="filter-button" href={`/blog/?category=${encodeURIComponent(summary.category)}`} data-category-filter={summary.category}>{summary.category === 'Computer Science' ? '算法题解' : taxonomyLabel(summary.category)} <span>{summary.count}</span></a>)}</nav>
-      <div class="knowledge-legend blog-legend" role="group" aria-label="知识点类别筛选">
-        {legendCategories.map((cat) => <button type="button" class="blog-legend-btn" data-blog-category={cat.id} data-c={cat.id} aria-pressed="false"><span aria-hidden="true" class="knowledge-swatch"></span>{cat.label} <span class="knowledge-cat-count">{cat.count}</span></button>)}
-      </div>
-      <p class="result-status visually-hidden" data-result-status role="status" aria-live="polite">{regularPosts.length} 篇笔记</p>
+  <div class="study-module-layout blog-archive-layout">
+    <div class="study-sidebar">
+      <section class="archive-controls" aria-label="文章分类筛选">
+        <nav class="filter-row" aria-label="一级分类"><a class="filter-button is-active" href="/blog/" data-category-filter="all" aria-current="true">全部</a>{summaries.map((summary) => <a class="filter-button" href={`/blog/?category=${encodeURIComponent(summary.category)}`} data-category-filter={summary.category}>{summary.category === 'Computer Science' ? '算法题解' : taxonomyLabel(summary.category)}</a>)}</nav>
+        <p class="result-status visually-hidden" data-result-status role="status" aria-live="polite">{regularPosts.length} 篇笔记</p>
+      </section>
+      <aside class="knowledge-sidebar-panel blog-legend" aria-label="知识点类别筛选">
+        <p class="study-chapter-nav-title">知识点分类</p>
+        <div class="knowledge-legend" role="group" aria-label="知识点类别筛选">
+          {legendCategories.map((cat) => (
+            <button type="button" class="blog-legend-btn" data-blog-category={cat.id} data-c={cat.id} aria-pressed="false">
+              <span aria-hidden="true" class="knowledge-swatch"></span>
+              <span class="knowledge-cat-label">{cat.label}</span>
+              <span class="knowledge-cat-count">{cat.count}</span>
+            </button>
+          ))}
+        </div>
+      </aside>
     </div>
-    <p class="active-query" data-active-query hidden><span data-query-label></span><button type="button" data-clear-query>清除搜索</button></p>
-  </section>
-  <section class="timeline-view" data-timeline-view aria-label="按年份浏览文章">{timeline.map((year) => {
-    const yearHidden = year.regularCount === 0;
-    return <section class="timeline-year" data-timeline-year={String(year.year)} hidden={yearHidden}>
-      <div class="year-rail">
-        <div class="timeline-year-box">
-          <span class="timeline-rail-dot is-year" aria-hidden="true"></span>
-          <span class="timeline-year-label">{year.year}</span>
-        </div>
-      </div>
-      {year.months.map((month) => (
-        <div class="timeline-month-band" data-timeline-month-band={month.key} hidden={month.regularCount === 0}>
-          <div class="timeline-month-cell">
-            <div class="timeline-month-box" data-rail-month-box={month.key}>
-              <span class="timeline-rail-dot is-month" aria-hidden="true"></span>
-              <span class="timeline-month-name">{month.label}</span>
-            </div>
-          </div>
-          <div class="timeline-month-content">
-            <h2 class="timeline-mobile-heading">{month.label}</h2>
-            <div class="timeline-card-grid">{month.posts.map((post) => {
-              const postKey = getPostKey(post);
-              const postTags = post.collection === 'study_notes' ? getKnowledgeTags(post.id) : getBlogKnowledgeTags(post.id);
-              const postYear = String(post.data.pubDate.getUTCFullYear());
-              const postMonth = post.data.pubDate.toISOString().slice(0, 7);
-              return <article class="timeline-row blog-card knowledge-entry" data-category={post.data.category} data-year={postYear} data-month={postMonth} data-timeline-row hidden={post.collection === 'study_notes'} data-id={postKey}>
-                <time class="chapter-code knowledge-code blog-date-pill" datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toISOString().slice(5, 10).replace('-', '.')}</time>
-                <div class="knowledge-entry-content">
-                  <a class="knowledge-title" href={getPostHref(post)} aria-label={`阅读：${post.data.title}`}>{getPostTitle(post)}</a>
-                  {postTags.length > 0 && <div class="knowledge-tags" aria-label={`${getPostTitle(post)}的知识点标签`}>{postTags.map((kt) => <span class="knowledge-chip blog-tag-chip" data-c={kt.category} data-knowledge-label={kt.name}>{kt.name}</span>)}</div>}
-                </div>
-                <span class="knowledge-arrow" aria-hidden="true">→</span>
-              </article>;
-            })}</div>
-          </div>
-        </div>
+    <div class="study-chapters blog-month-groups" data-blog-groups aria-label="按月份浏览文章">
+      <p class="active-query" data-active-query hidden><span data-query-label></span><button type="button" data-clear-query>清除搜索</button></p>
+      {months.map((month) => (
+        <section class="study-chapter blog-month-group" data-blog-month={month.key} hidden={month.regularCount === 0}>
+          <header>
+            <h2 class="blog-month-heading" aria-label={month.label}><span class="chapter-code">{month.badge}</span></h2>
+            <span class="chapter-count" data-month-count>共 {month.regularCount} 篇</span>
+          </header>
+          <div class="timeline-card-grid">{month.posts.map((post) => {
+            const postKey = getPostKey(post);
+            const postTags = post.collection === 'study_notes' ? getKnowledgeTags(post.id) : getBlogKnowledgeTags(post.id);
+            const postYear = String(post.data.pubDate.getUTCFullYear());
+            const postMonth = post.data.pubDate.toISOString().slice(0, 7);
+            return <article class="timeline-row blog-card knowledge-entry" data-category={post.data.category} data-year={postYear} data-month={postMonth} data-timeline-row hidden={post.collection === 'study_notes'} data-id={postKey}>
+              <time class="chapter-code knowledge-code blog-date-pill" datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toISOString().slice(5, 10).replace('-', '.')}</time>
+              <div class="knowledge-entry-content">
+                <a class="knowledge-title" href={getPostHref(post)} aria-label={`阅读：${post.data.title}`}>{getPostTitle(post)}</a>
+                {postTags.length > 0 && <div class="knowledge-tags" aria-label={`${getPostTitle(post)}的知识点标签`}>{postTags.map((kt) => <span class="knowledge-chip blog-tag-chip" data-c={kt.category} data-knowledge-label={kt.name}>{kt.name}</span>)}</div>}
+              </div>
+              <span class="knowledge-arrow" aria-hidden="true">→</span>
+            </article>;
+          })}</div>
+        </section>
       ))}
-    </section>;
-  })}</section>
-  <div class="archive-empty" data-archive-empty hidden><p>没有找到匹配的笔记。试试其他关键词或清除筛选。</p><button class="button" type="button" data-clear-filters>清除筛选</button></div>
+      <div class="archive-empty" data-archive-empty hidden><p>没有找到匹配的笔记。试试其他关键词或清除筛选。</p><button class="button" type="button" data-clear-filters>清除筛选</button></div>
+    </div>
+  </div>
   <script is:inline type="application/json" id="notes-index" set:html={JSON.stringify(posts.map((post) => ({ id: getPostKey(post), ...toSearchRecord(post, false) }))).replace(/</g, '\\u003c')} />
   <script>import '../../scripts/notes';</script>
 </BaseLayout>

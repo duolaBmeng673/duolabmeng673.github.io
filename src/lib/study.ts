@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { getKnowledgeTags, validateKnowledgePosts } from './knowledge-tags';
+import { validateKnowledgePosts } from './knowledge-tags';
 
 export type StudyPost = CollectionEntry<'study_notes'>;
 export const studySeries = {
@@ -48,7 +48,6 @@ export function getStudyModuleSummaries(posts: StudyPost[]) {
         .sort((a, b) => a.data.order - b.data.order);
       if (!notes.length) return [];
       const chapters = getStudyChapters(notes);
-      const knowledgeTagCount = new Set(notes.flatMap((n) => getKnowledgeTags(n.id).map((t) => t.name))).size;
       const moduleHref = getStudyModuleHref(notes[0]);
       return [{
         ...module,
@@ -57,8 +56,6 @@ export function getStudyModuleSummaries(posts: StudyPost[]) {
         subject,
         posts: notes,
         count: notes.length,
-        chapterCount: chapters.length,
-        knowledgeTagCount,
         previewChapters: chapters.map((ch) => ({
           code: ch.code,
           title: ch.title,

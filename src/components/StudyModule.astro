@@ -3,14 +3,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import KnowledgeDirectory from './KnowledgeDirectory.astro';
 import StudyNoteList from './StudyNoteList.astro';
 import StudyNavBar from './StudyNavBar.astro';
+import { countKnowledgeCategories, getKnowledgeTags } from '../lib/knowledge-tags';
 import { getChapterHref, getStudyChapters, getStudySeries, type StudyModuleSummary } from '../lib/study';
 interface Props { module: StudyModuleSummary }
 const { module } = Astro.props;
 const info = getStudySeries(module.series);
 const chapters = getStudyChapters(module.posts);
+const hasKnowledge = module.posts.some((post) => getKnowledgeTags(post.id).length > 0);
+const legendCategories = countKnowledgeCategories(
+  module.posts.map((post) => post.id),
+  getKnowledgeTags,
+);
 ---
 <BaseLayout title={`${module.title} · ${module.series}`} description={module.description}>
-  <KnowledgeDirectory posts={module.posts} showLegend={true}>
+  <KnowledgeDirectory posts={module.posts}>
   <Fragment slot="intro">
   <header class="page-intro">
     <nav class="study-breadcrumb" aria-label="学习路径"><a href="/study-notes/">学习笔记</a><span>/</span><a href={`/study-notes/${info.slug}/`}>{module.series}</a><span>/</span><span aria-current="page">{module.title}</span></nav>
@@ -21,18 +27,38 @@ const chapters = getStudyChapters(module.posts);
   </header>
   </Fragment>
   <div class="study-module-layout">
-    <aside class="study-chapter-nav" aria-label="章节目录">
-      <p class="study-chapter-nav-title">章节目录</p>
-      <nav>
-        {chapters.map((chapter, idx) => (
-          <a href={`#chapter-${chapter.code}`} class:list={{ 'is-active': idx === 0 }} data-chapter-nav-link={`chapter-${chapter.code}`}>
-            <span class="ch-nav-code">{chapter.code}</span>
-            <span class="ch-nav-name">{chapter.title}</span>
-            <span class="ch-nav-count">{chapter.posts.length}</span>
-          </a>
-        ))}
-      </nav>
-    </aside>
+    <div class="study-sidebar">
+      <aside class="study-chapter-nav" aria-label="章节目录">
+        <p class="study-chapter-nav-title">章节目录</p>
+        <nav>
+          {chapters.map((chapter, idx) => (
+            <a href={`#chapter-${chapter.code}`} class:list={{ 'is-active': idx === 0 }} data-chapter-nav-link={`chapter-${chapter.code}`}>
+              <span class="ch-nav-code">{chapter.code}</span>
+              <span class="ch-nav-name">{chapter.title}</span>
+              <span class="ch-nav-count">{chapter.posts.length}</span>
+            </a>
+          ))}
+        </nav>
+      </aside>
+      {hasKnowledge && (
+        <aside class="knowledge-sidebar-panel" data-knowledge-controls aria-label="知识点类别筛选">
+          <p class="study-chapter-nav-title">知识点分类</p>
+          <div class="knowledge-legend" role="group" aria-label="知识点类别筛选">
+            <button type="button" class="knowledge-cat-all is-active" data-knowledge-category-all aria-pressed="true">
+              <span class="knowledge-cat-label">全部</span>
+              <span class="knowledge-cat-count">{module.posts.length}</span>
+            </button>
+            {legendCategories.map((cat) => (
+              <button type="button" data-knowledge-category={cat.id} data-c={cat.id} aria-pressed="false">
+                <span aria-hidden="true" class="knowledge-swatch"></span>
+                <span class="knowledge-cat-label">{cat.label}</span>
+                <span class="knowledge-cat-count">{cat.count}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
     <div class="study-chapters" data-module-outline={module.slug}>
       {chapters.map((chapter) => <section class="study-chapter" id={`chapter-${chapter.code}`} data-knowledge-chapter>
         <header>

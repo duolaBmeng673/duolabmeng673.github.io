@@ -90,12 +90,11 @@ test('non-homepage built HTML files do not reference any React runtime or island
 test('homepage positively mounts expected React islands without client:load', () => {
   const homeHtml = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8');
   const islands = [...homeHtml.matchAll(/<astro-island\b[^>]*>/gi)].map(([tag]) => tag);
-  assert.ok(islands.length >= 3, 'Expected at least 3 <astro-island> elements on homepage');
-  const techText = islands.find((tag) => tag.includes('TechText'));
+  assert.ok(islands.length >= 2, 'Expected at least 2 <astro-island> elements on homepage');
   const waves = islands.find((tag) => tag.includes('GradientWaves'));
   const heatmap = islands.find((tag) => tag.includes('ActivityHeatmap'));
+  assert.ok(!homeHtml.includes('TechText'), 'TechText island must be removed from homepage');
   assert.ok(!homeHtml.includes('CardSwap'), 'CardSwap island must be removed from homepage');
-  assert.ok(techText && techText.includes('client="media"') && techText.includes('(min-width: 900px)'), 'TechText island must use client:media="(min-width: 900px)"');
   assert.ok(waves && waves.includes('client="media"') && waves.includes('(min-width: 900px)'), 'GradientWaves island must use client:media="(min-width: 900px)"');
   assert.ok(heatmap && heatmap.includes('client="media"') && heatmap.includes('(min-width: 900px)'), 'ActivityHeatmap island must use client:media="(min-width: 900px)"');
   for (const tag of islands) {

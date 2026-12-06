@@ -171,18 +171,18 @@ function control(dataset = {}) {
   return { dataset, hidden: false, attrs: {}, handlers: {}, classes: new Set(), textContent: '', focused: false,
     setAttribute(name, value) { this.attrs[name] = value; },
     addEventListener(name, fn) { this.handlers[name] = fn; }, focus() { this.focused = true; },
-    get classList() { return { toggle: (name, value) => value ? this.classes.add(name) : this.classes.delete(name) }; },
+    get classList() { return { toggle: (name, value) => value ? this.classes.add(name) : this.classes.delete(name), contains: (name) => this.classes.has(name) }; },
   };
 }
-test('directory category legend clicks filter rows and dim non-matching chips while card chips stay inert', () => {
+test('directory category legend clicks dim non-matching chips without hiding rows while card chips stay inert', () => {
   const chips = [control({ t: 'ACL', c: 'struct' }), control({ t: 'RBAC', c: 'model' }), control({ t: 'DAC', c: 'model' })];
   const rows = [['struct'], ['struct', 'model'], ['concept']].map((cats) => control({ knowledgeCategories: JSON.stringify(cats) }));
   const legends = [control({ knowledgeCategory: 'struct' }), control({ knowledgeCategory: 'model' })];
   const allCategoryBtn = control();
-  const total = control(), empty = control(), controls = control();
+  const empty = control(), controls = control();
   const root = {
     querySelectorAll(selector) { return selector === '[data-knowledge-entry]' ? rows : selector === '[data-t]' ? chips : selector === '[data-knowledge-category]' ? legends : []; },
-    querySelector(selector) { return { '[data-knowledge-category-all]': allCategoryBtn, '[data-knowledge-total]': total, '[data-knowledge-empty]': empty, '[data-knowledge-controls]': controls }[selector] ?? null; },
+    querySelector(selector) { return { '[data-knowledge-category-all]': allCategoryBtn, '[data-knowledge-empty]': empty, '[data-knowledge-controls]': controls }[selector] ?? null; },
   };
   const location = new URL('https://example.com/study-notes/837/?view=outline#chapter');
   const window = { addEventListener(name, fn) { this[name] = fn; } };
@@ -191,91 +191,114 @@ test('directory category legend clicks filter rows and dim non-matching chips wh
   runInNewContext(script, { document: { querySelectorAll: () => [root] }, location, window, history, exports: {}, require: () => filtering });
   assert.equal(chips.every((chip) => !chip.handlers.click), true, 'card chips must not bind click handlers');
   legends[0].handlers.click();
-  assert.deepEqual(rows.map((row) => row.hidden), [false, false, true]);
+  assert.deepEqual(rows.map((row) => row.hidden), [false, false, false]);
   assert.equal(chips[0].classes.has('is-muted'), false);
   assert.equal(chips[1].classes.has('is-muted'), true);
-  assert.equal(total.textContent, '2 篇笔记');
+  assert.equal(empty.hidden, true);
   assert.equal(location.searchParams.get('category'), 'struct');
   legends[1].handlers.click();
-  assert.deepEqual(rows.map((row) => row.hidden), [true, false, true]);
+  assert.deepEqual(rows.map((row) => row.hidden), [false, false, false]);
   assert.equal(chips[0].classes.has('is-muted'), true);
   assert.equal(chips[1].classes.has('is-muted'), false);
-  assert.equal(total.textContent, '1 篇笔记');
+  assert.equal(empty.hidden, true);
   assert.equal(location.searchParams.get('category'), 'model');
   allCategoryBtn.handlers.click();
   assert.deepEqual(rows.map((row) => row.hidden), [false, false, false]);
   assert.equal(chips.every((chip) => !chip.classes.has('is-muted')), true);
-  assert.equal(total.textContent, '3 篇笔记');
+  assert.equal(empty.hidden, true);
   assert.equal(location.searchParams.has('category'), false);
   location.search = '?category=struct'; window.popstate();
-  assert.deepEqual(rows.map((row) => row.hidden), [false, false, true]);
+  assert.deepEqual(rows.map((row) => row.hidden), [false, false, false]);
+  assert.equal(chips[0].classes.has('is-muted'), false);
+  assert.equal(chips[1].classes.has('is-muted'), true);
   location.search = '?tag=ACL'; window.popstate();
   assert.deepEqual(rows.map((row) => row.hidden), [false, false, false], 'legacy tag param does not filter entries');
 });
 
-test('both study modules render one sticky category toolbar with no copied mobile legend or empty placeholders', () => {
-  for (const page of ['dist/study-notes/837/information-security/index.html', 'dist/study-notes/837/network-security/index.html']) {
+test('all study modules render one left sidebar category filter without top sticky bars or mobile popover toggle', () => {
+  for (const page of [
+    'dist/study-notes/837/information-security/index.html',
+    'dist/study-notes/837/network-security/index.html',
+    'dist/study-notes/837/computer-networks/index.html',
+  ]) {
     const html = read(page);
-    assert.equal((html.match(/<aside\b[^>]*aria-label="知识点类别图例"/g) ?? []).length, 1, page);
+    assert.equal((html.match(/class="study-sidebar"/g) ?? []).length, 1, page);
+    assert.equal((html.match(/<aside\b[^>]*class="knowledge-sidebar-panel"/g) ?? []).length, 1, page);
     assert.equal((html.match(/data-knowledge-category=/g) ?? []).length, 7, page);
     assert.equal((html.match(/data-knowledge-category-all(?:\s|>)/g) ?? []).length, 1, page);
-    assert.equal((html.match(/<button\b[^>]*\sdata-knowledge-toggle(?:\s|>)/g) ?? []).length, 1, page);
-    assert.ok(html.includes('aria-controls="knowledge-legend-panel"'), page);
-    assert.ok(!html.includes('class="knowledge-controls"'), page);
-    const container = html.indexOf('class="knowledge-directory"');
-    assert.ok(container < html.indexOf('class="page-intro"'), 'legend container starts before the page intro');
-    assert.ok(container < html.indexOf('class="study-chapters"'), 'all chapters share the page-level reference');
+    assert.doesNotMatch(html, /data-knowledge-toggle|class="knowledge-aside|data-knowledge-sentinel|class="knowledge-controls"/, page);
+    const dirIdx = html.indexOf('class="knowledge-directory"');
+    const sidebarIdx = html.indexOf('class="study-sidebar"');
+    const chaptersIdx = html.indexOf('class="study-chapters"');
+    assert.ok(dirIdx !== -1 && dirIdx < html.indexOf('class="page-intro"'), page);
+    assert.ok(sidebarIdx !== -1 && sidebarIdx < chaptersIdx, 'left sidebar precedes main chapter list');
     assert.doesNotMatch(html, /class="home-about-links"/, 'bottom module footer links must be omitted');
   }
-  for (const page of ['dist/index.html', 'dist/blog/index.html', 'dist/study-notes/837/chapter/02/index.html', 'dist/study-notes/837/security-basics/index.html']) {
+  for (const page of ['dist/index.html', 'dist/study-notes/837/chapter/02/index.html', 'dist/study-notes/837/security-basics/index.html']) {
     const other = read(page);
-    assert.ok(!other.includes('aria-label="知识点类别图例"'), page);
-    assert.ok(!/<button\b[^>]*\sdata-knowledge-toggle(?:\s|>)/.test(other), page);
+    assert.ok(!other.includes('class="knowledge-sidebar-panel"'), page);
+    assert.ok(!/data-knowledge-toggle/.test(other), page);
   }
 });
 
-test('one responsive legend opens, closes outside or with Escape, and transfers focus when crossing its breakpoint', () => {
-  const chips = [control({ t: 'ACL', c: 'struct' })];
-  const row = control({ knowledgeCategories: '["struct"]' });
-  const legend = control({ knowledgeCategory: 'struct' });
-  const empty = control(), controls = control(), toggle = control();
-  const media = { matches: false, addEventListener(_name, fn) { this.change = fn; } };
-  const document = { handlers: {}, activeElement: null, querySelectorAll: () => [root], addEventListener(name, fn) { this.handlers[name] = fn; } };
-  controls.contains = (element) => element === legend;
-  toggle.contains = (element) => element === toggle;
+test('knowledge-directory keeps all rows, chapters, and nav links visible while dimming tags and syncing ?category=', () => {
+  const chips = [control({ t: 'ACL', c: 'struct' }), control({ t: 'RSA', c: 'algorithm' })];
+  const rows = [['struct'], ['algorithm']].map((cats) => control({ knowledgeCategories: JSON.stringify(cats) }));
+  const chapter01 = { hidden: false, querySelector: (sel) => (sel === '[data-knowledge-entry]:not([hidden])' ? (rows[0].hidden ? null : rows[0]) : null) };
+  const chapter02 = { hidden: false, querySelector: (sel) => (sel === '[data-knowledge-entry]:not([hidden])' ? (rows[1].hidden ? null : rows[1]) : null) };
+  const nav01 = { ...control({ chapterNavLink: 'chapter-01' }), closest: () => null };
+  const nav02 = { ...control({ chapterNavLink: 'chapter-02' }), closest: () => null };
+  const legends = [control({ knowledgeCategory: 'struct' }), control({ knowledgeCategory: 'algorithm' })];
+  const allCategoryBtn = control();
+  const empty = control();
   const root = {
-    querySelectorAll(selector) { return selector === '[data-knowledge-entry]' ? [row] : selector === '[data-t]' ? chips : selector === '[data-knowledge-category]' ? [legend] : []; },
-    querySelector(selector) { return { '[data-knowledge-empty]': empty, '[data-knowledge-controls]': controls, '[data-knowledge-toggle]': toggle }[selector] ?? null; },
+    querySelectorAll(selector) {
+      return {
+        '[data-knowledge-entry]': rows,
+        '[data-t]': chips,
+        '[data-knowledge-category]': legends,
+        '[data-chapter-nav-link]': [nav01, nav02],
+        '[data-knowledge-chapter]': [chapter01, chapter02],
+      }[selector] ?? [];
+    },
+    querySelector(selector) {
+      return {
+        '[data-knowledge-category-all]': allCategoryBtn,
+        '[data-knowledge-empty]': empty,
+        '#chapter-01': chapter01,
+        '#chapter-02': chapter02,
+      }[selector] ?? null;
+    },
   };
   const location = new URL('https://example.com/study-notes/837/information-security/');
-  const window = { matchMedia(query) { assert.equal(query, '(min-width: 1024px)'); return media; }, addEventListener() {} };
-  const history = { pushState() {} };
+  const window = { addEventListener(name, fn) { this[name] = fn; } };
+  const history = { pushState(_state, _title, path) { location.href = new URL(path, location).href; } };
+  const document = { querySelectorAll: () => [root], addEventListener() {} };
   const script = ts.transpileModule(read('src/scripts/knowledge-directory.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   runInNewContext(script, { document, location, window, history, exports: {}, require: () => filtering });
-  assert.equal(controls.hidden, true);
-  assert.equal(toggle.hidden, false);
-  assert.equal(controls.dataset.legendMode, 'popover');
-  toggle.handlers.click();
-  assert.equal(controls.hidden, false);
-  assert.equal(toggle.attrs['aria-expanded'], 'true');
-  legend.handlers.click();
-  assert.equal(row.hidden, false);
-  document.handlers.click({ target: legend });
-  assert.equal(controls.hidden, false);
-  document.handlers.click({ target: {} });
-  assert.equal(controls.hidden, true);
-  toggle.handlers.click();
-  document.handlers.keydown({ key: 'Escape', preventDefault() {} });
-  assert.equal(controls.hidden, true);
-  assert.equal(toggle.focused, true);
-  media.matches = true; document.activeElement = toggle; media.change();
-  assert.equal(controls.hidden, false);
-  assert.equal(toggle.hidden, true);
-  assert.equal(controls.dataset.legendMode, 'sidebar');
-  assert.equal(legend.focused, true);
-  media.matches = false; document.activeElement = legend; media.change();
-  assert.equal(controls.hidden, true);
-  assert.equal(toggle.hidden, false);
-  assert.equal(toggle.attrs['aria-expanded'], 'false');
-  assert.equal(toggle.focused, true);
+  assert.equal(chapter01.hidden, false);
+  assert.equal(chapter02.hidden, false);
+  legends[0].handlers.click();
+  assert.deepEqual(rows.map((r) => r.hidden), [false, false]);
+  assert.equal(chips[0].classes.has('is-muted'), false);
+  assert.equal(chips[1].classes.has('is-muted'), true);
+  assert.equal(chapter01.hidden, false);
+  assert.equal(chapter02.hidden, false);
+  assert.equal(nav01.hidden, false);
+  assert.equal(nav02.hidden, false);
+  assert.equal(empty.hidden, true);
+  assert.equal(location.searchParams.get('category'), 'struct');
+  allCategoryBtn.handlers.click();
+  assert.deepEqual(rows.map((r) => r.hidden), [false, false]);
+  assert.equal(chips.every((c) => !c.classes.has('is-muted')), true);
+  assert.equal(chapter02.hidden, false);
+  assert.equal(nav02.hidden, false);
+  assert.equal(location.searchParams.has('category'), false);
+  location.search = '?category=algorithm';
+  window.popstate();
+  assert.deepEqual(rows.map((r) => r.hidden), [false, false]);
+  assert.equal(chips[0].classes.has('is-muted'), true);
+  assert.equal(chips[1].classes.has('is-muted'), false);
+  assert.equal(chapter01.hidden, false);
+  assert.equal(chapter02.hidden, false);
 });

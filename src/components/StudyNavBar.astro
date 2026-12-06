@@ -19,7 +19,7 @@ const modules = getStudyModuleSummaries(allPosts.filter((post) => post.data.seri
         aria-current={mod.slug === currentModuleSlug ? 'page' : undefined}
       >
         <span>{mod.title}</span>
-        <small>{mod.count}</small>
+        {mod.slug !== currentModuleSlug && <small>{mod.count}</small>}
       </a>
     ))}
   </nav>

@@ -1,5 +1,4 @@
 import { rankSearch, loadSearchIndex, type SearchRecord } from '../lib/search';
-import { bindStickyAutoHide } from '../lib/sticky-dock';
 type RecordWithId = SearchRecord & { id: string };
 let records: RecordWithId[] = JSON.parse(document.querySelector('#notes-index')?.textContent ?? '[]');
 let fullIndex = false;
@@ -12,9 +11,8 @@ const empty = document.querySelector<HTMLElement>('[data-archive-empty]');
 const status = document.querySelector<HTMLElement>('[data-result-status]');
 const title = document.querySelector<HTMLElement>('[data-archive-title]');
 const tagChips = [...document.querySelectorAll<HTMLElement>('.blog-tag-chip')];
-const monthBands = [...document.querySelectorAll<HTMLElement>('[data-timeline-month-band]')];
+const monthGroups = [...document.querySelectorAll<HTMLElement>('[data-blog-month]')];
 const timelineRows = [...document.querySelectorAll<HTMLElement>('[data-timeline-row]')];
-const timelineYears = [...document.querySelectorAll<HTMLElement>('[data-timeline-year]')];
 let category = 'all', query = '', activeCategory = '';
 
 const readUrl = () => {
@@ -56,11 +54,10 @@ const apply = async (writeUrl = true) => {
     if (current !== run) return;
   }
   const regularOnly = category === 'all' && !query;
-  if (title) title.textContent = query ? '搜索结果' : category === 'Study Notes' ? '学习笔记检索' : '技术笔记';
+  if (title) title.textContent = query ? '搜索结果' : category === 'Study Notes' ? '学习笔记检索' : '技术&论文笔记';
   const filtered = records.filter((record) =>
     (category === 'all' || record.category === category) &&
-    (!regularOnly || record.category !== 'Study Notes') &&
-    (!activeCategory || (record.knowledgeTags ?? []).some((item) => item.category === activeCategory))
+    (!regularOnly || record.category !== 'Study Notes')
   );
   const visible = rankSearch(filtered, query);
   const ids = new Set(visible.map((record) => record.id));
@@ -80,13 +77,11 @@ const apply = async (writeUrl = true) => {
   });
 
   timelineRows.forEach((row) => { row.hidden = !ids.has(row.dataset.id ?? ''); });
-  monthBands.forEach((band) => {
-    const visibleCount = band.querySelectorAll('[data-timeline-row]:not([hidden])').length;
-    band.hidden = visibleCount === 0;
-  });
-  timelineYears.forEach((year) => {
-    const visibleCount = year.querySelectorAll('[data-timeline-row]:not([hidden])').length;
-    year.hidden = visibleCount === 0;
+  monthGroups.forEach((group) => {
+    const visibleCount = group.querySelectorAll('[data-timeline-row]:not([hidden])').length;
+    group.hidden = visibleCount === 0;
+    const countEl = group.querySelector<HTMLElement>('[data-month-count]');
+    if (countEl) countEl.textContent = `共 ${visibleCount} 篇`;
   });
 
   if (empty) empty.hidden = ids.size > 0;
@@ -97,29 +92,22 @@ const apply = async (writeUrl = true) => {
   if (queryLabel) queryLabel.textContent = `搜索：${query}`;
 };
 
-const dock = bindStickyAutoHide({
-  bar: document.querySelector<HTMLElement>('.archive-tools'),
-  sentinel: document.querySelector<HTMLElement>('[data-archive-sentinel]'),
-});
-
 categoryLinks.forEach((link) => link.addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   category = link.dataset.categoryFilter ?? 'all';
-  dock.reveal();
   void apply();
 }));
 legendButtons.forEach((button) => button.addEventListener('click', () => {
   const clicked = button.dataset.blogCategory ?? '';
   activeCategory = activeCategory === clicked ? '' : clicked;
-  dock.reveal();
   void apply();
 }));
 const clearQuery = () => { query = ''; if (search) { search.value = ''; search.dispatchEvent(new Event('input')); } };
 document.querySelector('[data-clear-filters]')?.addEventListener('click', () => {
-  category = 'all'; activeCategory = ''; clearQuery(); dock.reveal(); void apply(); search?.focus();
+  category = 'all'; activeCategory = ''; clearQuery(); void apply(); search?.focus();
 });
-document.querySelector('[data-clear-query]')?.addEventListener('click', () => { clearQuery(); dock.reveal(); void apply(); search?.focus(); });
-window.addEventListener('popstate', () => { readUrl(); dock.reveal(); void apply(false); });
+document.querySelector('[data-clear-query]')?.addEventListener('click', () => { clearQuery(); void apply(); search?.focus(); });
+window.addEventListener('popstate', () => { readUrl(); void apply(false); });
 readUrl(); void apply(false);
 export {};

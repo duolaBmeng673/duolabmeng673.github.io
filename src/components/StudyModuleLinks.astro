@@ -8,11 +8,6 @@ const { modules, headingLevel: Heading = 'h2' } = Astro.props;
     <div class="module-head">
       <Heading class="module-title"><a class="module-title-link" href={module.href}>{module.title}</a></Heading>
     </div>
-    <div class="module-metrics">
-      <span class="module-metric-chip">{module.count} 篇笔记</span>
-      <span class="module-metric-chip">{module.chapterCount} 个章节</span>
-      <span class="module-metric-chip">{module.knowledgeTagCount} 个知识点</span>
-    </div>
     <ul class="module-preview-list" aria-label={`${module.title}全部章节目录`}>
       {module.previewChapters.map((ch) => (
         <li class="module-preview-item">
@@ -24,7 +19,6 @@ const { modules, headingLevel: Heading = 'h2' } = Astro.props;
         </li>
       ))}
     </ul>
-    <a class="module-entry" href={module.href}><span>进入模块</span><span>→</span></a>
   </article>)}
 </div>
 <script>import '../scripts/study-overview';</script>
