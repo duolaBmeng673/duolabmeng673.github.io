@@ -139,18 +139,18 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #08070c;
-  --bg-elev: #111019;
-  --tx: #f3f2f7;
-  --ts: #c9c7d6;
-  --tm: #9390a6;
+  --bg: #0a0a0b;
+  --bg-elev: #131314;
+  --tx: #f4f4f5;
+  --ts: #c9c9ce;
+  --tm: #94949c;
   --bd: rgba(255, 255, 255, 0.115);
   --bd-strong: rgba(255, 255, 255, 0.27);
   --bd-ctl: rgba(255, 255, 255, 0.2);
-  --box-hover-border: rgba(243, 242, 247, 0.85);
+  --box-hover-border: rgba(244, 244, 245, 0.85);
   --glass: rgba(255, 255, 255, 0.045);
-  --navg: rgba(14, 12, 22, 0.8);
-  --cardg: rgba(17, 16, 25, 0.76);
+  --navg: rgba(15, 15, 16, 0.8);
+  --cardg: rgba(19, 19, 20, 0.76);
   --hi: rgba(255, 255, 255, 0.11);
   --sh: rgba(0, 0, 0, 0.55);
   --brand-ac: #a78bfa;
@@ -197,7 +197,7 @@
   --dot: 167, 139, 250;
   --spot: 167, 139, 250;
   --vbg: rgba(255, 255, 255, 0.045);
-  --code-bg: #0c0716;
+  --code-bg: #101011;
 
   /* Centralized backdrop tile & grid palette (dark theme) */
   --article-tile-strength: 1;
@@ -206,7 +206,7 @@
   --article-tile-tier1: 0.017;
   --article-tile-tier2: 0.022;
   --article-tile-tier3: 0.026;
-  --grid-line-rgb: 244, 241, 250;
+  --grid-line-rgb: 244, 244, 245;
   --grid-line-alpha: 0.055;
   --grid-trail-fill-max: 0.16;
   --grid-trail-border-max: 0.38;

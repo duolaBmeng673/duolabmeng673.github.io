@@ -67,7 +67,7 @@ if (canvas) {
     const readGridPalette = (style: CSSStyleDeclaration) => {
       const isDark = theme === 'dark';
       const strength = isArticlePage ? readCssNum(style, '--article-tile-strength', 1) : 1;
-      const lineRgb = style.getPropertyValue('--grid-line-rgb').trim() || (isDark ? '244, 241, 250' : '17, 17, 27');
+      const lineRgb = style.getPropertyValue('--grid-line-rgb').trim() || (isDark ? '244, 244, 245' : '17, 17, 27');
       const lineAlpha = readCssNum(style, '--grid-line-alpha', isDark ? 0.055 : 0.045) * strength;
       const maxFill = readCssNum(style, '--grid-trail-fill-max', isDark ? 0.16 : 0.12) * strength;
       const maxBorder = readCssNum(style, '--grid-trail-border-max', isDark ? 0.38 : 0.28) * strength;

@@ -51,7 +51,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-raised: #171522;
+  --surface-raised: #1a1a1c;
   --nav-active: rgba(255, 255, 255, 0.1);
   --row-hover: rgba(255, 255, 255, 0.045);
   --heat-0: color-mix(in srgb, var(--text) 7%, var(--bg));
@@ -199,6 +199,8 @@ button, input, select { font: inherit; color: inherit; }
   height: 100%;
   pointer-events: none;
 }
+
+:root[data-tile-bg-off] .article-fixed-tile-backdrop { display: none; }
 
 /* Top Interactive Dot-Grid Backdrop */
 .dotgrid-hero-backdrop {

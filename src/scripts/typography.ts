@@ -9,6 +9,7 @@ const sizes = document.querySelectorAll<HTMLButtonElement>('[data-font-size]');
 const bold = document.querySelector<HTMLButtonElement>('[data-font-bold]');
 const scrim = document.querySelector<HTMLButtonElement>('[data-svg-scrim]');
 const gridToggle = document.querySelector<HTMLButtonElement>('[data-ambient-grid-toggle]');
+const tileToggle = document.querySelector<HTMLButtonElement>('[data-tile-bg-toggle]');
 const tocFoldBtn = document.querySelector<HTMLButtonElement>('[data-toc-fold]');
 const panel = document.querySelector<HTMLDetailsElement>('.type-settings');
 const summary = panel?.querySelector<HTMLElement>('summary');
@@ -20,6 +21,8 @@ let settings: { size: FontSize; bold: boolean } = { size: 'medium', bold: false 
 let svgScrim = false;
 let ambientGrid = !isHome;
 let tocFold: TocFoldMode = 'expanded';
+let tileBg = false;
+try { tileBg = localStorage.getItem(STORAGE_KEYS.tileBg) === 'true'; } catch { /* Preferences are optional. */ }
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.typography) || '{}');
   if (saved.size in scales) settings.size = saved.size;
@@ -58,6 +61,11 @@ const applyAmbientGrid = (persist = false) => {
   gridToggle?.setAttribute('aria-checked', String(ambientGrid));
   if (persist) save(STORAGE_KEYS.ambientGrid, String(ambientGrid));
 };
+const applyTileBg = (persist = false) => {
+  root.toggleAttribute('data-tile-bg-off', !tileBg);
+  tileToggle?.setAttribute('aria-checked', String(tileBg));
+  if (persist) save(STORAGE_KEYS.tileBg, String(tileBg));
+};
 const applyTocFold = (notify = false) => {
   const expanded = tocFold === 'expanded';
   root.toggleAttribute('data-toc-collapsed', !expanded);
@@ -81,7 +89,7 @@ const nextMacrotask = () => new Promise<void>((resolve) => {
 const commitTheme = (resolved: 'dark' | 'light') => {
   root.dataset.theme = resolved;
   root.dataset.themeMode = mode;
-  if (themeMeta) themeMeta.content = resolved === 'dark' ? '#08070c' : '#f7f6f2';
+  if (themeMeta) themeMeta.content = resolved === 'dark' ? '#0a0a0b' : '#f7f6f2';
 };
 const triggerFallbackTransition = () => {
   if (typeof setTimeout !== 'function') return;
@@ -134,6 +142,7 @@ sizes.forEach((button) => button.addEventListener('click', () => {
 bold?.addEventListener('click', () => { settings.bold = !settings.bold; applyTypography(); });
 scrim?.addEventListener('click', () => { svgScrim = !svgScrim; applyScrim(); });
 gridToggle?.addEventListener('click', () => { ambientGrid = !ambientGrid; applyAmbientGrid(true); });
+tileToggle?.addEventListener('click', () => { tileBg = !tileBg; applyTileBg(true); });
 tocFoldBtn?.addEventListener('click', () => {
   tocFold = tocFold === 'expanded' ? 'collapsed' : 'expanded';
   applyTocFold(true);
@@ -157,4 +166,4 @@ document.addEventListener('keydown', (event) => {
     summary?.focus();
   }
 });
-syncPanelExpanded(); applyTypography(); applyScrim(); applyAmbientGrid(false); applyTocFold(false); applyTheme(false);
+syncPanelExpanded(); applyTypography(); applyScrim(); applyAmbientGrid(false); applyTileBg(false); applyTocFold(false); applyTheme(false);
